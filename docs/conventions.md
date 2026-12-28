@@ -5,6 +5,11 @@
 - **Business rules:** in `src/server`, never in components. Server files import `server-only`.
 - **Catalogue:** pages call `src/server/catalog/catalog.ts`, never the data source. Browsers get availability, not stock counts.
 - **Filters:** live in the web address through `src/lib/catalog-query.ts`, so views can be shared and the Back button works.
+- **Database changes:** edit `prisma/schema.prisma`, run `npm run db:migrate`, and commit the new migration. Never edit a migration that has been shared.
+- **Admin services:** start with `requireAdmin(actor)`, then `parseInput(schema, input)`, and save the audit entry in the same transaction.
+- **Stock:** change it only through a service that also writes an `InventoryMovement`.
+- **Errors:** throw `AppError` for expected problems; its message is safe to show. Everything else reaches the error page without details.
+- **Raw SQL:** only through `Prisma.sql` or `$queryRaw` templates, which send values separately. Never build SQL from strings.
 - **Trust:** never accept prices, discounts, stock or roles from the browser. Validate all input on the server.
 - **Money:** whole cents plus a currency code. Display it with `formatMoney`.
 - **Copy:** page text lives in `src/content`, so French can be added later.

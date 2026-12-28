@@ -1,4 +1,4 @@
-import type { VesselShape } from "@/server/catalog/types";
+export type VesselShape = "jar" | "bottle" | "bowl" | "pouch";
 
 const drawings: Record<VesselShape, React.ReactNode> = {
   jar: (

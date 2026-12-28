@@ -23,9 +23,9 @@ test("a product with one size shows no size choice", () => {
 test("the gallery switches pictures", () => {
   render(
     <ProductGallery
-      images={[
-        { kind: "placeholder", shape: "jar", alt: "Front" },
-        { kind: "placeholder", shape: "jar", alt: "Texture", closeUp: true },
+      pictures={[
+        { placeholder: "jar", alt: "Front" },
+        { src: "/texture.jpg", alt: "Texture" },
       ]}
     />,
   );
@@ -43,7 +43,7 @@ test("a card says when a product is sold out and when prices vary", () => {
       product={{
         slug: "clay",
         name: "Clay",
-        image: { kind: "placeholder", shape: "bowl", alt: "" },
+        image: null,
         fromPriceCents: 1800,
         hasSeveralPrices: true,
         isAvailable: false,
