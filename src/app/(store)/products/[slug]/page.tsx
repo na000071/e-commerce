@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/product/product-card";
 import { ProductGallery } from "@/components/product/product-gallery";
+import { toPictures } from "@/components/product/product-media";
 import { VariantPicker } from "@/components/product/variant-picker";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Container } from "@/components/ui/container";
 import { site } from "@/content/site";
-import { getProduct, listProductSlugs, listRelatedProducts } from "@/server/catalog/catalog";
+import { getProduct, listRelatedProducts } from "@/server/catalog/catalog";
 
 type Props = PageProps<"/products/[slug]">;
 
-export async function generateStaticParams() {
-  return (await listProductSlugs()).map((slug) => ({ slug }));
-}
+// Always current, so price and stock changes appear at once.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).slug);
@@ -41,7 +41,7 @@ export default async function ProductPage({ params }: Props) {
       />
 
       <div className="mt-6 grid gap-10 md:grid-cols-[11fr_9fr] md:gap-16">
-        <ProductGallery images={product.images} />
+        <ProductGallery pictures={toPictures(product, product.images)} />
         <div>
           <h1 className="text-title">{product.name}</h1>
           <div className="mt-4">

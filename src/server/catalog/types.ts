@@ -1,18 +1,8 @@
-export type VesselShape = "jar" | "bottle" | "bowl" | "pouch";
-
-/** A real photograph, or a drawn stand-in until one is supplied. */
-export type ProductImage =
-  | { kind: "photo"; src: string; alt: string }
-  | { kind: "placeholder"; shape: VesselShape; closeUp?: boolean; alt: string };
+export type ProductImage = { src: string; alt: string };
 
 export type Availability = "in_stock" | "low_stock" | "out_of_stock";
 
-export type Category = {
-  slug: string;
-  name: string;
-  description: string;
-  shape: VesselShape;
-};
+export type Category = { slug: string; name: string; description: string };
 
 /** What browsers may see. Exact stock counts stay on the server. */
 export type ProductVariant = {
@@ -25,7 +15,8 @@ export type ProductVariant = {
 export type ProductSummary = {
   slug: string;
   name: string;
-  image: ProductImage;
+  /** Null until a photograph is uploaded. */
+  image: ProductImage | null;
   fromPriceCents: number;
   hasSeveralPrices: boolean;
   isAvailable: boolean;
