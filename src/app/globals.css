@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/*
+ * Brand tokens. Tailwind's default colours are switched off, so only these exist.
+ * Contrast of the text pairs is enforced by src/app/palette.test.ts.
+ */
+@theme {
+  --color-*: initial;
+  --color-ivory: #f7f3eb;
+  --color-sand: #e8dccb;
+  --color-olive: #555b40;
+  --color-olive-dark: #434832;
+  /* Accents and large headings only: too light for normal text. */
+  --color-terracotta: #b66f50;
+  /* Small terracotta text, on ivory only. */
+  --color-terracotta-dark: #96553a;
+  --color-brown: #30271f;
+  --color-brown-soft: #5f5347;
+  /* Decorative dividers. */
+  --color-line: #d9cbb6;
+  /* Form control borders, which need 3:1 contrast. */
+  --color-control: #857562;
+  --color-error: #a03320;
+
+  --text-display: clamp(2.75rem, 1.9rem + 3.6vw, 4.75rem);
+  --text-display--line-height: 1.05;
+  --text-title: clamp(2rem, 1.65rem + 1.5vw, 3rem);
+  --text-title--line-height: 1.15;
+  --text-heading: 1.5rem;
+  --text-heading--line-height: 1.3;
+}
+
+@theme inline {
+  --font-serif: var(--font-marcellus), Georgia, serif;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--color-ivory);
+    color: var(--color-brown);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  /* Dark areas set --focus-ring to a light colour. */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring, var(--color-brown));
+    outline-offset: 3px;
+  }
+
+  /* Stop the page scrolling behind an open menu. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0s !important;
+    }
+  }
+}
+
+/* Pointed horseshoe arch, the brand's signature image frame. */
+@utility mask-arch {
+  mask: url("/arch.svg") center / 100% 100% no-repeat;
+}
