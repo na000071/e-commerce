@@ -1,4 +1,5 @@
 import { seedSampleCatalog } from "../../prisma/sample-catalog";
+import { seedSampleOffers } from "../../prisma/sample-offers";
 import { connect, eraseEverything, migrate } from "./database";
 import { browserTestUrl } from "./database-urls";
 
@@ -9,6 +10,7 @@ async function main() {
   try {
     await eraseEverything(db);
     await seedSampleCatalog(db);
+    await seedSampleOffers(db);
   } finally {
     await db.$disconnect();
   }

@@ -3,13 +3,15 @@
 - **Files:** `kebab-case.ts(x)`. Components are `PascalCase`, functions `camelCase`.
 - **Components:** Server Components by default. Add `"use client"` only where interaction needs it.
 - **Business rules:** in `src/server`, never in components. Server files import `server-only`.
-- **Catalogue:** pages call `src/server/catalog/catalog.ts`, never the data source. Browsers get availability, not stock counts.
+- **Catalogue:** pages call `src/server/catalog/catalog.ts`, never the data source. Browsers get availability, not stock counts, unless a shopper asks for more than there is.
 - **Filters:** live in the web address through `src/lib/catalog-query.ts`, so views can be shared and the Back button works.
 - **Database changes:** edit `prisma/schema.prisma`, run `npm run db:migrate`, and commit the new migration. Never edit a migration that has been shared.
 - **Admin services:** start with `requireAdmin(actor)`, then `parseInput(schema, input)`, and save the audit entry in the same transaction.
 - **Stock:** change it only through a service that also writes an `InventoryMovement`.
 - **Errors:** throw `AppError` for expected problems; its message is safe to show. Everything else reaches the error page without details.
 - **Raw SQL:** only through `Prisma.sql` or `$queryRaw` templates, which send values separately. Never build SQL from strings.
+- **Server Actions:** keep them thin: validate with Zod, call a service, return an `ActionResult`. Expected problems become messages, everything else is logged.
+- **Guessable input:** protect it with `enforceRateLimit`, as discount codes are.
 - **Trust:** never accept prices, discounts, stock or roles from the browser. Validate all input on the server.
 - **Money:** whole cents plus a currency code. Display it with `formatMoney`.
 - **Copy:** page text lives in `src/content`, so French can be added later.

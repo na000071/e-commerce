@@ -555,6 +555,15 @@ model WebhookEvent {
   processedAt DateTime?
 }
 
+/// Counts recent attempts, such as discount codes tried from one address.
+model RateLimit {
+  key      String   @id
+  count    Int
+  resetsAt DateTime
+
+  @@index([resetsAt])
+}
+
 /// Who changed what in the admin area.
 model AuditLog {
   id         String   @id @default(uuid(7))

@@ -1,6 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
+import Link from "next/link";
+import { startTransition, useActionState, useState } from "react";
+import { QuantitySelect } from "@/components/cart/quantity-select";
+import { Button } from "@/components/ui/button";
+import { FormMessage } from "@/components/ui/form-message";
+import type { ActionResult } from "@/lib/action-result";
 import { cx } from "@/lib/cx";
 import { formatMoney } from "@/lib/money";
 import type { Availability, ProductVariant } from "@/server/catalog/types";
@@ -11,16 +16,30 @@ const availabilityText: Record<Availability, string> = {
   out_of_stock: "Out of stock",
 };
 
-/** Shows the price and availability of the chosen size. Milestone 5 adds the cart controls here. */
-export function VariantPicker({ variants }: { variants: ProductVariant[] }) {
-  const groupName = useId();
+/** Size, price, availability, quantity and Add to cart. */
+export function PurchaseForm({
+  variants,
+  action,
+}: {
+  variants: ProductVariant[];
+  action: (previous: ActionResult, form: FormData) => Promise<ActionResult>;
+}) {
   const firstAvailable = variants.find((variant) => variant.availability !== "out_of_stock");
   const [selectedId, setSelectedId] = useState((firstAvailable ?? variants[0])?.id);
+  const [result, submit, isPending] = useActionState(action, null);
   const selected = variants.find((variant) => variant.id === selectedId);
   if (!selected) return null;
+  const isSoldOut = selected.availability === "out_of_stock";
 
   return (
-    <div>
+    <form
+      // Handled here instead of through `action`, which would reset the chosen size.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        startTransition(() => submit(form));
+      }}
+    >
       <p role="status">
         <span className="block text-heading">{formatMoney(selected.priceCents)}</span>
         <span
@@ -33,7 +52,7 @@ export function VariantPicker({ variants }: { variants: ProductVariant[] }) {
         </span>
       </p>
 
-      {variants.length > 1 && (
+      {variants.length > 1 ? (
         <fieldset className="mt-8">
           <legend className="font-medium">Size</legend>
           <div className="mt-3 flex flex-wrap gap-3">
@@ -41,7 +60,7 @@ export function VariantPicker({ variants }: { variants: ProductVariant[] }) {
               <label key={variant.id} className="cursor-pointer">
                 <input
                   type="radio"
-                  name={groupName}
+                  name="variantId"
                   value={variant.id}
                   checked={variant.id === selectedId}
                   onChange={() => setSelectedId(variant.id)}
@@ -55,7 +74,25 @@ export function VariantPicker({ variants }: { variants: ProductVariant[] }) {
             ))}
           </div>
         </fieldset>
+      ) : (
+        <input type="hidden" name="variantId" value={selected.id} />
       )}
-    </div>
+
+      <div className="mt-8 flex items-end gap-4">
+        <div className="w-28">
+          <QuantitySelect disabled={isSoldOut} />
+        </div>
+        <Button type="submit" disabled={isSoldOut || isPending} className="flex-1">
+          {isSoldOut ? "Out of stock" : isPending ? "Adding…" : "Add to cart"}
+        </Button>
+      </div>
+      <div className="mt-4 min-h-6">
+        <FormMessage result={result}>
+          <Link href="/cart" className="underline underline-offset-4">
+            View cart
+          </Link>
+        </FormMessage>
+      </div>
+    </form>
   );
 }

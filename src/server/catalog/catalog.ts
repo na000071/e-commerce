@@ -4,7 +4,8 @@ import { Prisma } from "@/generated/prisma/client";
 import type { CatalogQuery, SortValue } from "@/lib/catalog-query";
 import { toSearchText } from "@/lib/search-text";
 import { db } from "@/server/db";
-import type { Availability, Category, ProductDetail, ProductSummary } from "./types";
+import { toAvailability, unitsForSale } from "./stock";
+import type { Category, ProductDetail, ProductSummary } from "./types";
 
 /** The only way storefront pages read the catalogue. Drafts and archived products never appear. */
 
@@ -27,15 +28,6 @@ const activeVariants = {
   include: { inventory: true },
 } satisfies Prisma.Product$variantsArgs;
 
-type Stock = { onHand: number; reserved: number; lowStockThreshold: number } | null;
-
-const unitsForSale = (stock: Stock) => (stock ? stock.onHand - stock.reserved : 0);
-
-function toAvailability(stock: Stock): Availability {
-  const units = unitsForSale(stock);
-  if (!stock || units <= 0) return "out_of_stock";
-  return units <= stock.lowStockThreshold ? "low_stock" : "in_stock";
-}
 
 /** Loads cards for the given products, keeping the order of the ids. */
 async function loadSummaries(ids: string[]): Promise<ProductSummary[]> {

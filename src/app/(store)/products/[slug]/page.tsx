@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/product/product-card";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { toPictures } from "@/components/product/product-media";
-import { VariantPicker } from "@/components/product/variant-picker";
+import { PurchaseForm } from "@/components/product/purchase-form";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Container } from "@/components/ui/container";
 import { site } from "@/content/site";
 import { getProduct, listRelatedProducts } from "@/server/catalog/catalog";
+import { addToCartAction } from "../../cart/actions";
 
 type Props = PageProps<"/products/[slug]">;
 
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).slug);
-  if (!product) return {};
+  if (!product) return { title: site.notFoundTitle };
   const description = `${product.name} from ${site.name}.`;
   return {
     title: product.name,
@@ -45,11 +46,8 @@ export default async function ProductPage({ params }: Props) {
         <div>
           <h1 className="text-title">{product.name}</h1>
           <div className="mt-4">
-            <VariantPicker variants={product.variants} />
+            <PurchaseForm variants={product.variants} action={addToCartAction} />
           </div>
-          {site.previewNotice && (
-            <p className="mt-8 border-l-2 border-terracotta pl-4">Online ordering isn’t open yet.</p>
-          )}
           <p className="mt-8 max-w-prose">{product.description}</p>
           <h2 className="mt-10 border-t border-line pt-8 text-heading">Ingredients</h2>
           <p className="mt-3 max-w-prose">{product.ingredients}</p>

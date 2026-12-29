@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ProductListing } from "@/components/catalog/product-listing";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Container } from "@/components/ui/container";
+import { site } from "@/content/site";
 import { parseCatalogQuery } from "@/lib/catalog-query";
 import { getCategory, listProducts } from "@/server/catalog/catalog";
 
@@ -10,7 +11,9 @@ type Props = PageProps<"/categories/[slug]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const category = await getCategory((await params).slug);
-  return category ? { title: category.name, description: category.description } : {};
+  return category
+    ? { title: category.name, description: category.description }
+    : { title: site.notFoundTitle };
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {

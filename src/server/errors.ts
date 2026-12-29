@@ -1,4 +1,4 @@
-export type AppErrorCode = "INVALID" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT";
+export type AppErrorCode = "INVALID" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED";
 
 /** An expected problem whose message is safe to show. Anything else is a bug or an outage. */
 export class AppError extends Error {

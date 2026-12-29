@@ -203,7 +203,7 @@ export async function adjustStock(actor: Actor | null, input: StockAdjustmentInp
     // One conditional statement, so simultaneous changes cannot take stock below what is reserved.
     const [updated] = await tx.$queryRaw<{ onHand: number }[]>`
       UPDATE "Inventory"
-      SET "onHand" = "onHand" + ${delta}, "updatedAt" = now()
+      SET "onHand" = "onHand" + ${delta}, "updatedAt" = now() AT TIME ZONE 'UTC'
       WHERE "variantId" = ${variantId} AND "onHand" + ${delta} >= "reserved"
       RETURNING "onHand"`;
     if (!updated) {

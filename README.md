@@ -42,7 +42,8 @@ http://localhost:3000/design-system (hidden on the live site).
 
 ## Sample data
 
-Products, prices, sizes and stock are samples from `prisma/sample-catalog.ts`. The notice
+Products, prices, sizes and stock are samples from `prisma/sample-catalog.ts`. Delivery rates and
+discount codes (`SAMPLE10`, and `SAMPLE5` for carts of $40 or more) are in `prisma/sample-offers.ts`. The notice
 at the top of every page is `previewNotice` in `src/content/site.ts`. Set it to `null` at launch.
 
 ## Structure
@@ -52,6 +53,8 @@ at the top of every page is `previewNotice` in `src/content/site.ts`. Set it to 
     src/server        server-only business logic
       catalog/catalog.ts         what the shop reads
       catalog/manage-catalog.ts  what administrators change
+      cart/                      cart contents, totals and discount codes
+      shipping/                  delivery options by region
     prisma            database schema, migrations and sample data
     src/content       page copy and marked placeholders
     src/lib           shared helpers

@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { seedSampleCatalog } from "./sample-catalog";
+import { seedSampleOffers } from "./sample-offers";
 
 async function main() {
   if (!process.env.DATABASE_URL && existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -16,6 +17,7 @@ async function main() {
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
   try {
     await seedSampleCatalog(db);
+    await seedSampleOffers(db);
     console.log(`Sample catalogue ready: ${await db.product.count()} products.`);
   } finally {
     await db.$disconnect();
