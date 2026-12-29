@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatMoney } from "@/lib/money";
 import type { ProductSummary } from "@/server/catalog/types";
-import { ProductMedia } from "./product-media";
+import { ProductMedia, toPictures } from "./product-media";
 
 export function ProductCard({
   product,
@@ -11,14 +11,17 @@ export function ProductCard({
   headingLevel: "h2" | "h3";
 }) {
   const price = formatMoney(product.fromPriceCents);
+  const [picture] = toPictures(product, product.image ? [product.image] : []);
   return (
     <article className="group relative">
-      <ProductMedia
-        image={product.image}
-        decorative
-        sizes="(min-width: 1024px) 22rem, 50vw"
-        className="transition-colors group-hover:bg-line"
-      />
+      {picture && (
+        <ProductMedia
+          picture={picture}
+          decorative
+          sizes="(min-width: 1024px) 22rem, 50vw"
+          className="transition-colors group-hover:bg-line"
+        />
+      )}
       <Heading className="mt-4 text-lg leading-snug">
         {/* The link covers the whole card but is announced once, by name. */}
         <Link
