@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { StoreShell } from "@/components/layout/store-shell";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { site } from "@/content/site";
 
-export const metadata: Metadata = { title: "Page not found" };
+export const metadata: Metadata = { title: site.notFoundTitle };
 
 export default function NotFound() {
   return (

@@ -1,6 +1,21 @@
-import { describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { parseCatalogQuery, type RawSearchParams } from "@/lib/catalog-query";
-import { getProduct, listProducts, listProductSlugs, listRelatedProducts } from "./catalog";
+import { db } from "@/server/db";
+import { seedSampleCatalog } from "../../../prisma/sample-catalog";
+import { eraseEverything } from "../../../tests/support/database";
+import {
+  getProduct,
+  listCategories,
+  listFeaturedProducts,
+  listProducts,
+  listRelatedProducts,
+} from "./catalog";
+
+beforeAll(async () => {
+  await eraseEverything(db);
+  await seedSampleCatalog(db);
+});
+afterAll(() => db.$disconnect());
 
 const find = (params: RawSearchParams) => listProducts(parseCatalogQuery(params));
 const slugs = (page: Awaited<ReturnType<typeof find>>) => page.items.map((item) => item.slug);
@@ -9,7 +24,8 @@ describe("listProducts", () => {
   test("pages cover every product exactly once", async () => {
     const [first, second] = [await find({}), await find({ page: "2" })];
     expect(first.pageCount).toBe(2);
-    expect([...slugs(first), ...slugs(second)].sort()).toEqual((await listProductSlugs()).sort());
+    const all = await db.product.findMany({ select: { slug: true } });
+    expect([...slugs(first), ...slugs(second)].sort()).toEqual(all.map(({ slug }) => slug).sort());
     expect(second.firstPosition).toBe(first.items.length + 1);
   });
 
@@ -20,6 +36,17 @@ describe("listProducts", () => {
   test("search ignores case, accents and word order", async () => {
     expect(slugs(await find({ q: "SOAP moroccan" }))).toEqual(["black-soap"]);
     expect(slugs(await find({ q: "ghassoûl" }))).toEqual(["ghassoul-clay"]);
+  });
+
+  test("search treats symbols as plain text", async () => {
+    for (const q of ["%", "_", "\\", "' OR 1=1 --", '"; DROP TABLE "Product"; --']) {
+      expect((await find({ q })).total, q).toBe(0);
+    }
+    expect((await find({})).total).toBe(12);
+  });
+
+  test("search also covers the category name", async () => {
+    expect(slugs(await find({ q: "powders" }))).toEqual(["beauty-powder", "henna-paste"]);
   });
 
   test("filters by category", async () => {
@@ -63,4 +90,32 @@ test("related products exclude the current one and start with its category", asy
   expect(related).toHaveLength(4);
   expect(related[0]).toBe("beauty-powder");
   expect(related).not.toContain("henna-paste");
+});
+
+test("the homepage lists come back in order", async () => {
+  expect((await listCategories()).map((category) => category.slug)).toEqual([
+    "hammam-bath",
+    "body-care",
+    "henna-and-powders",
+  ]);
+  expect(await listFeaturedProducts()).toHaveLength(4);
+});
+
+test("drafts, archived products and retired sizes are never shown", async () => {
+  await db.product.update({ where: { slug: "beauty-powder" }, data: { status: "DRAFT" } });
+  await db.product.update({ where: { slug: "henna-paste" }, data: { status: "ARCHIVED" } });
+  await db.productVariant.updateMany({ where: { product: { slug: "body-oil-two" } }, data: { isActive: false } });
+
+  expect((await find({ category: "henna-and-powders" })).total).toBe(0);
+  for (const slug of ["beauty-powder", "henna-paste", "body-oil-two"]) {
+    expect(await getProduct(slug), slug).toBeNull();
+    expect((await find({ q: slug.replaceAll("-", " ") })).total, slug).toBe(0);
+  }
+});
+
+test("units reserved by other shoppers are not offered for sale", async () => {
+  const variant = await db.productVariant.findFirstOrThrow({ where: { product: { slug: "body-scrub-two" } } });
+  await db.inventory.update({ where: { variantId: variant.id }, data: { reserved: 3 } });
+  expect((await getProduct("body-scrub-two"))?.variants[0]?.availability).toBe("out_of_stock");
+  expect((await find({ q: "scrub two", stock: "in" })).total).toBe(0);
 });
