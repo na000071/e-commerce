@@ -9,7 +9,7 @@ export function Logo() {
       href="/"
       className="inline-flex items-center gap-2.5 py-2 font-serif text-xl whitespace-nowrap md:text-2xl"
     >
-      <StarMark className="size-6 text-terracotta md:size-7" />
+      <StarMark className="size-6 text-terracotta max-[23rem]:hidden md:size-7" />
       {site.name}
     </Link>
   );

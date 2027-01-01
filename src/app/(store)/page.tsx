@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ProductGrid } from "@/components/product/product-card";
+import { placeholderShape } from "@/components/product/placeholder-shape";
 import { Vessel } from "@/components/product/vessel";
 import { ArchFrame } from "@/components/ui/arch-frame";
 import { ButtonLink } from "@/components/ui/button";
@@ -7,6 +8,9 @@ import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { home } from "@/content/home";
 import { listCategories, listFeaturedProducts } from "@/server/catalog/catalog";
+
+// Always current, so product changes appear at once.
+export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const [categories, featured] = await Promise.all([listCategories(), listFeaturedProducts()]);
@@ -43,7 +47,7 @@ export default async function HomePage() {
                 key={category.slug}
                 className="group relative grid grid-cols-[2fr_3fr] items-center gap-4 bg-sand p-5 transition-colors hover:bg-line md:grid-cols-1 md:content-start md:p-8"
               >
-                <Vessel shape={category.shape} alt="" className="mx-auto w-full max-w-52" />
+                <Vessel shape={placeholderShape(category.slug)} alt="" className="mx-auto w-full max-w-52" />
                 <div>
                   <h3 className="text-heading">
                     <Link

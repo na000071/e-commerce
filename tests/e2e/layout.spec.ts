@@ -1,12 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-
-async function accessibilityProblems(page: Page): Promise<string[]> {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  return violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`);
-}
+import { expect, test } from "@playwright/test";
+import { accessibilityProblems } from "./accessibility";
 
 const samplePages = [
   "/",
@@ -14,7 +7,13 @@ const samplePages = [
   "/shop?q=no-such-product",
   "/categories/body-care",
   "/products/ghassoul-clay",
+  "/cart",
   "/about",
+  "/sign-in",
+  "/sign-up",
+  "/forgot-password",
+  "/reset-password?token=sample",
+  "/confirm-email?token=sample",
   "/design-system",
   "/does-not-exist",
 ];

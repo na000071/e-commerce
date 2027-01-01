@@ -53,16 +53,28 @@ test("a shopper can go from the homepage to a product and choose a size", async 
   await page.getByRole("link", { name: "Ghassoul clay" }).click();
   await expect(page).toHaveURL("/products/ghassoul-clay");
   await expect(page).toHaveTitle("Ghassoul clay | Moroccan Kanz");
-  await expect(page.getByRole("status")).toContainText("$18.00");
+  const price = page.getByRole("status").first();
+  await expect(price).toContainText("$18.00");
 
   await page.getByRole("radio", { name: "Small" }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("status")).toContainText("$30.00");
-  await expect(page.getByRole("status")).toContainText("Out of stock");
+  await expect(price).toContainText("$30.00");
+  await expect(price).toContainText("Out of stock");
+  await expect(page.getByRole("button", { name: "Out of stock" })).toBeDisabled();
 });
 
 test("unknown products and categories return a 404", async ({ page }) => {
-  for (const path of ["/products/unknown", "/categories/unknown"]) {
+  for (const path of ["/products/unknown", "/categories/unknown", "/constructor"]) {
     expect((await page.goto(path))?.status(), path).toBe(404);
+    await expect(page).toHaveTitle("Page not found | Moroccan Kanz");
   }
+});
+
+test("every category and featured product on the homepage opens", async ({ page }) => {
+  await page.goto("/");
+  const hrefs = await page
+    .locator('main a[href^="/products/"], main a[href^="/categories/"]')
+    .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+  expect(hrefs).toHaveLength(7);
+  for (const href of hrefs) expect((await page.request.get(href)).status(), href).toBe(200);
 });
