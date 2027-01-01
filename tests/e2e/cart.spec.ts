@@ -1,15 +1,6 @@
-import type { Page } from "@playwright/test";
 import { accessibilityProblems } from "./accessibility";
+import { addProduct, row } from "./shopper";
 import { expect, replay, test } from "./visitor";
-
-async function addProduct(page: Page, slug: string, quantity = "1") {
-  await page.goto(`/products/${slug}`);
-  await page.getByLabel("Quantity").selectOption(quantity);
-  await page.getByRole("button", { name: "Add to cart" }).click();
-  await expect(page.getByText("Added to your cart.")).toBeVisible();
-}
-
-const row = (page: Page, label: string) => page.locator("dl > div").filter({ hasText: label }).locator("dd");
 
 test("a shopper can fill, change, discount and empty a cart", async ({ page }) => {
   await addProduct(page, "black-soap", "2");

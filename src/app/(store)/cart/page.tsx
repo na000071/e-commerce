@@ -6,6 +6,7 @@ import { Container } from "@/components/ui/container";
 import { parseProvince } from "@/lib/canada";
 import { getCart } from "@/server/cart/cart";
 import { readCartOwner } from "@/server/cart/cart-owner";
+import { isCheckoutOpen } from "@/server/checkout/stripe";
 import { quoteShipping } from "@/server/shipping/shipping";
 import { applyCouponAction, removeCouponAction, removeItemAction, setQuantityAction } from "./actions";
 
@@ -33,6 +34,7 @@ export default async function CartPage({ searchParams }: PageProps<"/cart">) {
             cart={cart}
             province={province}
             quotes={quotes}
+            isCheckoutOpen={isCheckoutOpen}
             couponForm={
               <CouponForm coupon={cart.coupon} applyAction={applyCouponAction} removeAction={removeCouponAction} />
             }

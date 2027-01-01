@@ -29,6 +29,7 @@ Then open http://localhost:3000.
 | `npm run db:migrate` | Apply schema changes, or create a migration after editing `prisma/schema.prisma` |
 | `npm run db:seed` | Add the sample catalogue (this computer only) |
 | `npm run user:role -- you@example.com ADMIN` | Give an account administrator access (`CUSTOMER` removes it) |
+| `npm run stripe:listen` | Pass Stripe's test messages to your local shop (see Payments) |
 | `npm run db:studio` | View and edit the local database in a browser |
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
@@ -45,6 +46,22 @@ Your development data in `moroccan_kanz` is never touched.
 No email is sent yet. Each one is saved as a text file in `.emails`, so to finish creating an account,
 open the newest file there and follow its link. Without `EMAIL_OUTBOX_DIR`, sign-up and password reset
 show as not open.
+
+## Payments
+
+Checkout stays closed until Stripe is set up. Use Stripe's test mode, where no real money moves:
+
+1. Create an account at https://dashboard.stripe.com and stay in the test environment (sandbox).
+2. In **Settings > Tax**, enter the address you ship from and choose default tax codes for products and
+   shipping. Under **Tax > Locations**, add a registration for each place where you collect tax. Without
+   any, Stripe adds no tax.
+3. Copy the secret key (`sk_test_...`) from **Developers > API keys** to `STRIPE_SECRET_KEY` in `.env.local`.
+4. Run `npm run stripe:listen` and keep it open. Copy the `whsec_...` value it shows to
+   `STRIPE_WEBHOOK_SECRET` in `.env.local`, then restart `npm run dev`.
+5. Pay with card 4242 4242 4242 4242, any future date and any three digits.
+
+The browser tests use a stand-in for Stripe, so they need no account. Real payments stay off while
+`previewNotice` is set, even with a live key.
 
 ## Design system
 
@@ -66,9 +83,13 @@ at the top of every page is `previewNotice` in `src/content/site.ts`. Set it to 
       catalog/manage-catalog.ts  what administrators change
       cart/                      cart contents, totals and discount codes
       shipping/                  delivery options by region
+      checkout/                  stock holds, Stripe payments and creating orders
+      orders/                    what customers see of their orders
+      clean-up.ts                regular housekeeping
       auth/                      sign-in, sessions and roles
       account/                   saved addresses
       email/                     every email the shop sends
+    src/app/api       addresses for Stripe and the host's scheduler only
     scripts           commands for administrators
     prisma            database schema, migrations and sample data
     src/content       page copy and marked placeholders
@@ -76,4 +97,4 @@ at the top of every page is `previewNotice` in `src/content/site.ts`. Set it to 
     tests/e2e         browser tests
     docs              conventions and architecture decisions
 
-Added as milestones need them: `src/app/admin`, `src/app/api`.
+Added in Milestone 8: `src/app/admin`.

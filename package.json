@@ -20,7 +20,8 @@
     "db:studio": "prisma studio",
     "test:unit": "vitest run --project unit",
     "test:db": "vitest run --project db",
-    "user:role": "tsx scripts/set-role.ts"
+    "user:role": "tsx scripts/set-role.ts",
+    "stripe:listen": "tsx scripts/stripe-listen.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -30,6 +31,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "stripe": "23.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

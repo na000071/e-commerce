@@ -376,6 +376,8 @@ model CheckoutAttempt {
   stripeSessionId String?        @unique
   userId          String?
   user            User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// For guests: the same hash as their cart, so only their browser can see the result.
+  guestTokenHash  String?
   email           String
   currency        String         @default("CAD") @db.Char(3)
   subtotalCents   Int
@@ -393,6 +395,7 @@ model CheckoutAttempt {
   order        Order?
 
   @@index([userId])
+  @@index([guestTokenHash])
   @@index([couponId])
   @@index([status, expiresAt])
 }

@@ -1,47 +1,10 @@
-import { randomUUID } from "node:crypto";
-import type { Page } from "@playwright/test";
-import { browserTestOutbox, findToken, readEmails } from "../support/outbox";
+import { findToken } from "../support/outbox";
 import { accessibilityProblems } from "./accessibility";
+import { addProduct, createAccount, password, signIn, waitForEmail } from "./shopper";
 import { expect, replay, test } from "./visitor";
 
-const password = "sample password";
-
-async function waitForEmail(to: string, text: string): Promise<string> {
-  let found: string | undefined;
-  await expect
-    .poll(async () => (found = (await readEmails(browserTestOutbox, to)).findLast((email) => email.includes(text))))
-    .toBeTruthy();
-  return found ?? "";
-}
-
-async function signIn(page: Page, email: string, withPassword = password) {
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(withPassword);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
-
-/** Creates an account the way a customer does, ending on the sign-in page. */
-async function createAccount(page: Page): Promise<string> {
-  const email = `${randomUUID()}@example.com`;
-  await page.goto("/sign-up");
-  await page.getByLabel("Name").fill("Sara Sample");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByText("Check your inbox.")).toBeVisible();
-  const token = findToken(await waitForEmail(email, "Confirm your email address"));
-  await page.goto(`/confirm-email?token=${encodeURIComponent(token)}`);
-  await page.getByRole("button", { name: "Confirm my email" }).click();
-  await expect(page.getByText("Your email is confirmed.")).toBeVisible();
-  return email;
-}
-
 test("a guest creates an account, keeps their cart, and signs out", async ({ page, context }) => {
-  await page.goto("/products/henna-paste");
-  await page.getByLabel("Quantity").selectOption("2");
-  await page.getByRole("button", { name: "Add to cart" }).click();
-  await expect(page.getByText("Added to your cart.")).toBeVisible();
-
+  await addProduct(page, "henna-paste", "2");
   const email = await createAccount(page);
   await signIn(page, email);
   await expect(page).toHaveURL("/account");

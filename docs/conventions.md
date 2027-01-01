@@ -15,6 +15,8 @@
 - **Accounts:** call `requireUser(returnTo)` in every account page and action; a layout alone protects nothing. Services take the user's id and include it in every query.
 - **Sign-in library:** use `src/server/auth/accounts.ts` and `session.ts`, never Better Auth directly.
 - **Emails:** never include text a visitor typed, because it could reach a stranger.
+- **Payments:** only `src/server/checkout` talks to Stripe. An order is created only by `syncCheckout`, never by a page a customer opens.
+- **Locks:** inside a transaction, lock rows in the order attempt, cart, discount, stock, so requests cannot block each other for good.
 - **Guessable input:** protect it with `enforceRateLimit`, as discount codes and sign-in are.
 - **Trust:** never accept prices, discounts, stock or roles from the browser. Validate all input on the server.
 - **Money:** whole cents plus a currency code. Display it with `formatMoney`.

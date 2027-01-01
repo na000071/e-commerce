@@ -1,5 +1,5 @@
 import "server-only";
-import type { Prisma } from "@/generated/prisma/client";
+import type { Inventory, Prisma } from "@/generated/prisma/client";
 import { maxItemsPerCart, maxQuantityPerItem } from "@/lib/cart-limits";
 import { unitsForSale } from "@/server/catalog/stock";
 import type { ProductImage } from "@/server/catalog/types";
@@ -23,6 +23,7 @@ export const cartLifetimeDays = 30;
 export type CartLine = {
   variantId: string;
   slug: string;
+  sku: string;
   productName: string;
   /** Null when the product comes in only one size. */
   variantName: string | null;
@@ -62,6 +63,20 @@ const live = (owner: CartOwner) => ({
 const newExpiry = (owner: CartOwner) =>
   "userId" in owner ? null : new Date(Date.now() + cartLifetimeDays * 24 * 60 * 60 * 1000);
 
+/** Payments this visitor started. */
+export const startedBy = (owner: CartOwner) =>
+  "userId" in owner ? { userId: owner.userId } : { guestTokenHash: owner.tokenHash };
+
+/** Units held for this visitor's own unfinished payment, which they can still buy. */
+const ownHolds = (owner: CartOwner) => ({
+  where: { status: "ACTIVE" as const, checkoutAttempt: startedBy(owner) },
+  select: { quantity: true },
+});
+
+type Stocked = { inventory: Inventory | null; reservations: { quantity: number }[] };
+const unitsFor = ({ inventory, reservations }: Stocked) =>
+  unitsForSale(inventory) + reservations.reduce((sum, { quantity }) => sum + quantity, 0);
+
 const onSale = { isActive: true, product: { status: "ACTIVE" } } satisfies Prisma.ProductVariantWhereInput;
 
 export async function getCart(owner: CartOwner | null): Promise<CartView> {
@@ -76,6 +91,7 @@ export async function getCart(owner: CartOwner | null): Promise<CartView> {
           variant: {
             include: {
               inventory: true,
+              reservations: ownHolds(owner),
               product: {
                 include: {
                   images: { orderBy: [{ position: "asc" }, { id: "asc" }], take: 1 },
@@ -93,11 +109,12 @@ export async function getCart(owner: CartOwner | null): Promise<CartView> {
   const lines = cart.items.map(({ variant, quantity }): CartLine => {
     const { product } = variant;
     const isOnSale = variant.isActive && product.status === "ACTIVE";
-    const units = isOnSale ? unitsForSale(variant.inventory) : 0;
+    const units = isOnSale ? unitsFor(variant) : 0;
     const image = product.images[0];
     return {
       variantId: variant.id,
       slug: product.slug,
+      sku: variant.sku,
       productName: product.name,
       variantName: product._count.variants > 1 ? variant.name : null,
       image: image ? { src: image.url, alt: image.alt } : null,
@@ -134,13 +151,13 @@ export async function countCartItems(owner: CartOwner): Promise<number> {
 }
 
 /** Refuses a quantity above the stock or the per-item limit. */
-async function requireStock(tx: Prisma.TransactionClient, variantId: string, quantity: number) {
+async function requireStock(tx: Prisma.TransactionClient, owner: CartOwner, variantId: string, quantity: number) {
   const variant = await tx.productVariant.findFirst({
     where: { id: variantId, ...onSale },
-    include: { inventory: true },
+    include: { inventory: true, reservations: ownHolds(owner) },
   });
   if (!variant) throw new AppError("NOT_FOUND", "This product is no longer available.");
-  const units = unitsForSale(variant.inventory);
+  const units = unitsFor(variant);
   if (units === 0) throw new AppError("CONFLICT", "This is out of stock.");
   if (quantity > units) {
     throw new AppError("CONFLICT", `Only ${units} left, so your cart can’t hold ${quantity}.`);
@@ -154,7 +171,7 @@ async function requireStock(tx: Prisma.TransactionClient, variantId: string, qua
 export async function addToCart(owner: CartOwner, variantId: string, quantity: number): Promise<void> {
   await db.$transaction(async (tx) => {
     // Checked first so an unknown id gets a clear message, and again below with the full quantity.
-    await requireStock(tx, variantId, quantity);
+    await requireStock(tx, owner, variantId, quantity);
 
     await tx.cart.deleteMany({ where: { ...owner, expiresAt: { lte: new Date() } } });
     const { id: cartId } = await tx.cart.upsert({
@@ -168,7 +185,7 @@ export async function addToCart(owner: CartOwner, variantId: string, quantity: n
       update: { quantity: { increment: quantity } },
       create: { cartId, variantId, quantity },
     });
-    await requireStock(tx, variantId, item.quantity);
+    await requireStock(tx, owner, variantId, item.quantity);
     if ((await tx.cartItem.count({ where: { cartId } })) > maxItemsPerCart) {
       throw new AppError("CONFLICT", `A cart can hold up to ${maxItemsPerCart} different items.`);
     }
@@ -177,7 +194,7 @@ export async function addToCart(owner: CartOwner, variantId: string, quantity: n
 
 export async function setCartQuantity(owner: CartOwner, variantId: string, quantity: number): Promise<void> {
   await db.$transaction(async (tx) => {
-    await requireStock(tx, variantId, quantity);
+    await requireStock(tx, owner, variantId, quantity);
     const { count } = await tx.cartItem.updateMany({
       where: { variantId, cart: live(owner) },
       data: { quantity },

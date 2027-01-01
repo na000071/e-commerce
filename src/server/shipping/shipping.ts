@@ -1,4 +1,6 @@
 import "server-only";
+import type { ShippingRate, ShippingZone } from "@/generated/prisma/client";
+import { provinces } from "@/lib/canada";
 import { db } from "@/server/db";
 
 export type ShippingQuote = {
@@ -9,19 +11,20 @@ export type ShippingQuote = {
   maxDays: number | null;
 };
 
-/** Delivery options for an address, cheapest first. A zone naming the region beats a whole-country zone. */
-export async function quoteShipping(
-  countryCode: string,
-  region: string,
-  /** Order value after discounts, which decides free delivery. */
-  orderCents: number,
-): Promise<ShippingQuote[]> {
-  const zones = await db.shippingZone.findMany({
-    where: { countryCode, OR: [{ regions: { has: region } }, { regions: { isEmpty: true } }] },
+type Zone = ShippingZone & { rates: ShippingRate[] };
+
+function findZones(countryCode: string): Promise<Zone[]> {
+  return db.shippingZone.findMany({
+    where: { countryCode },
     include: { rates: { where: { isActive: true } } },
     orderBy: { id: "asc" },
   });
-  const zone = zones.find(({ regions }) => regions.includes(region)) ?? zones[0];
+}
+
+/** Cheapest first. A zone naming the region beats a whole-country zone. */
+function quote(zones: Zone[], region: string, orderCents: number): ShippingQuote[] {
+  const zone =
+    zones.find(({ regions }) => regions.includes(region)) ?? zones.find(({ regions }) => !regions.length);
 
   return (zone?.rates ?? [])
     .map(({ id, name, priceCents, freeOverCents, minDays, maxDays }) => ({
@@ -32,4 +35,19 @@ export async function quoteShipping(
       maxDays,
     }))
     .sort((a, b) => a.priceCents - b.priceCents || a.name.localeCompare(b.name));
+}
+
+/** Delivery options for an address. The order value after discounts decides free delivery. */
+export async function quoteShipping(
+  countryCode: string,
+  region: string,
+  orderCents: number,
+): Promise<ShippingQuote[]> {
+  return quote(await findZones(countryCode), region, orderCents);
+}
+
+/** Options for every province, so checkout can show them as soon as one is chosen. */
+export async function quoteAllProvinces(orderCents: number): Promise<Record<string, ShippingQuote[]>> {
+  const zones = await findZones("CA");
+  return Object.fromEntries(provinces.map(({ code }) => [code, quote(zones, code, orderCents)]));
 }

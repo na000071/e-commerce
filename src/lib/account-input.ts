@@ -12,7 +12,7 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => value || null);
 
-const email = text(254, "Enter your email address.")
+export const emailInput = text(254, "Enter your email address.")
   .toLowerCase()
   .pipe(z.email("Enter an email address like name@example.com."));
 const existingPassword = z.string().min(1, "Enter your password.").max(maxPasswordLength, "This is too long.");
@@ -22,9 +22,9 @@ const newPassword = z
   .max(maxPasswordLength, `Use ${maxPasswordLength} characters or fewer.`);
 
 export const nameInput = z.object({ name: text(100, "Enter your name.") });
-export const signUpInput = nameInput.extend({ email, password: newPassword });
-export const signInInput = z.object({ email, password: existingPassword });
-export const forgotPasswordInput = z.object({ email });
+export const signUpInput = nameInput.extend({ email: emailInput, password: newPassword });
+export const signInInput = z.object({ email: emailInput, password: existingPassword });
+export const forgotPasswordInput = z.object({ email: emailInput });
 export const tokenInput = z.object({ token: z.string().min(1).max(2000) });
 export const resetPasswordInput = tokenInput.extend({ newPassword });
 export const changePasswordInput = z.object({ currentPassword: existingPassword, newPassword });

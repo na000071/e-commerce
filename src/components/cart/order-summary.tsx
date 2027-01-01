@@ -1,37 +1,26 @@
 import Form from "next/form";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/field";
+import { SummaryRow } from "@/components/ui/summary-row";
 import { provinces, type ProvinceCode } from "@/lib/canada";
-import { cx } from "@/lib/cx";
+import { deliveryTime } from "@/lib/delivery-time";
 import { formatMoney } from "@/lib/money";
 import type { CartView } from "@/server/cart/cart";
 import type { ShippingQuote } from "@/server/shipping/shipping";
-
-function deliveryTime({ minDays, maxDays }: ShippingQuote): string {
-  if (minDays === null || maxDays === null) return "";
-  return minDays === maxDays ? `, ${maxDays} days` : `, ${minDays} to ${maxDays} days`;
-}
-
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div className={cx("flex justify-between gap-6", strong && "border-t border-brown pt-4 text-lg font-medium")}>
-      <dt>{label}</dt>
-      <dd className="text-right">{value}</dd>
-    </div>
-  );
-}
 
 export function OrderSummary({
   cart,
   province,
   quotes,
   couponForm,
+  isCheckoutOpen,
 }: {
   cart: CartView;
   province: ProvinceCode | null;
   quotes: ShippingQuote[];
   couponForm: ReactNode;
+  isCheckoutOpen: boolean;
 }) {
   const [cheapest] = quotes;
   const deliveryText = !province
@@ -75,8 +64,12 @@ export function OrderSummary({
           <ul className="space-y-1">
             {quotes.map((quote) => (
               <li key={quote.id}>
-                {quote.name}: {quote.priceCents === 0 ? "free" : formatMoney(quote.priceCents)}
-                {deliveryTime(quote)}
+                {[
+                  `${quote.name}: ${quote.priceCents === 0 ? "free" : formatMoney(quote.priceCents)}`,
+                  deliveryTime(quote),
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
               </li>
             ))}
           </ul>
@@ -84,17 +77,27 @@ export function OrderSummary({
       </div>
 
       <dl className="mt-6 space-y-3 border-t border-line pt-6">
-        <Row label="Subtotal" value={formatMoney(cart.subtotalCents)} />
-        {cart.discountCents > 0 && <Row label="Discount" value={formatMoney(-cart.discountCents)} />}
-        <Row label={cheapest ? "Delivery, from" : "Delivery"} value={deliveryText} />
-        <Row label="Tax" value="Added at checkout" />
-        <Row
+        <SummaryRow label="Subtotal" value={formatMoney(cart.subtotalCents)} />
+        {cart.discountCents > 0 && <SummaryRow label="Discount" value={formatMoney(-cart.discountCents)} />}
+        <SummaryRow label={cheapest ? "Delivery, from" : "Delivery"} value={deliveryText} />
+        <SummaryRow label="Tax" value="Added at checkout" />
+        <SummaryRow
           strong
           label="Estimated total before tax"
           value={formatMoney(cart.subtotalCents - cart.discountCents + (cheapest?.priceCents ?? 0))}
         />
       </dl>
-      <p className="mt-6 border-l-2 border-terracotta pl-4">Checkout isn’t open yet.</p>
+      {!isCheckoutOpen ? (
+        <p className="mt-6 border-l-2 border-terracotta pl-4">Checkout isn’t open yet.</p>
+      ) : cart.isReady && !cart.coupon?.problem ? (
+        <ButtonLink href="/checkout" className="mt-6 w-full">
+          Checkout
+        </ButtonLink>
+      ) : (
+        <p className="mt-6 border-l-2 border-terracotta pl-4">
+          Please fix the problems marked in your cart to continue to checkout.
+        </p>
+      )}
     </section>
   );
 }

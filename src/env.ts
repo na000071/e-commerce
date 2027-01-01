@@ -12,6 +12,20 @@ const schema = z.object({
   SITE_URL: z.url({ protocol: /^https?$/, error: "must be the site's address, such as http://localhost:3000." }),
   /** Development and tests only: emails are saved here instead of being sent. Empty means off. */
   EMAIL_OUTBOX_DIR: z.string().optional(),
+  /** Payments. Checkout stays closed until both Stripe values are set. Empty means off. */
+  STRIPE_SECRET_KEY: z
+    .string()
+    .regex(/^((sk|rk)_(test|live)_\w+)?$/, "must be a Stripe secret key, starting with sk_test_ or sk_live_.")
+    .optional(),
+  /** Proves that payment messages really come from Stripe. */
+  STRIPE_WEBHOOK_SECRET: z
+    .string()
+    .regex(/^(whsec_\w+)?$/, "must be a Stripe signing secret, starting with whsec_.")
+    .optional(),
+  /** Automated tests only: the address of a stand-in for Stripe. Ignored with a live key. */
+  STRIPE_TEST_SERVER: z.url({ hostname: /^(localhost|127\.0\.0\.1)$/ }).optional(),
+  /** Lets the host's scheduler, and nobody else, start the clean-up job. Empty means off. */
+  CRON_SECRET: z.string().regex(/^(.{32,})?$/, "must have at least 32 characters.").optional(),
 });
 
 const result = schema.safeParse(process.env);
