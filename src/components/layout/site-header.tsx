@@ -9,7 +9,7 @@ import { NavLink } from "./nav-link";
 
 function HeaderLinks({ items, className }: { items: NavItem[]; className?: string }) {
   return (
-    <ul className={cx("hidden gap-8 md:flex", className)}>
+    <ul className={cx("hidden gap-5 md:flex lg:gap-8", className)}>
       {items.map((item) => (
         <li key={item.href}>
           <NavLink href={item.href} className="inline-block py-3">
@@ -39,7 +39,7 @@ export function SiteHeader() {
             <HeaderLinks items={headerNav.start} />
           </div>
           <Logo />
-          <div className="flex justify-end gap-8">
+          <div className="flex justify-end gap-5 lg:gap-8">
             <HeaderLinks items={headerNav.end} />
             <CartLink />
           </div>

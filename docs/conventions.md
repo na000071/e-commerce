@@ -11,7 +11,11 @@
 - **Errors:** throw `AppError` for expected problems; its message is safe to show. Everything else reaches the error page without details.
 - **Raw SQL:** only through `Prisma.sql` or `$queryRaw` templates, which send values separately. Never build SQL from strings.
 - **Server Actions:** keep them thin: validate with Zod, call a service, return an `ActionResult`. Expected problems become messages, everything else is logged.
-- **Guessable input:** protect it with `enforceRateLimit`, as discount codes are.
+- **Forms:** use `useFormAction` and `runAction`. Call `redirect()` outside `runAction`.
+- **Accounts:** call `requireUser(returnTo)` in every account page and action; a layout alone protects nothing. Services take the user's id and include it in every query.
+- **Sign-in library:** use `src/server/auth/accounts.ts` and `session.ts`, never Better Auth directly.
+- **Emails:** never include text a visitor typed, because it could reach a stranger.
+- **Guessable input:** protect it with `enforceRateLimit`, as discount codes and sign-in are.
 - **Trust:** never accept prices, discounts, stock or roles from the browser. Validate all input on the server.
 - **Money:** whole cents plus a currency code. Display it with `formatMoney`.
 - **Copy:** page text lives in `src/content`, so French can be added later.

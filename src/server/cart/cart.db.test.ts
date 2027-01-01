@@ -3,10 +3,10 @@ import { db } from "@/server/db";
 import { seedSampleCatalog } from "../../../prisma/sample-catalog";
 import { seedSampleOffers } from "../../../prisma/sample-offers";
 import { eraseEverything } from "../../../tests/support/database";
-import { addToCart, applyCoupon, countCartItems, getCart, removeCoupon, removeFromCart, setCartQuantity } from "./cart";
+import { addToCart, applyCoupon, countCartItems, getCart, moveGuestCart, removeCoupon, removeFromCart, setCartQuantity } from "./cart";
 
-const mine = "my-cart-key";
-const theirs = "someone-elses-key";
+const mine = { tokenHash: "my-cart-key" };
+const theirs = { tokenHash: "someone-elses-key" };
 
 beforeEach(async () => {
   await eraseEverything(db);
@@ -22,7 +22,7 @@ async function size(slug: string, name = "Standard"): Promise<string> {
 describe("adding", () => {
   test("a visitor without a cart sees an empty one, and nothing is stored", async () => {
     expect(await getCart(null)).toMatchObject({ lines: [], subtotalCents: 0, isReady: false });
-    expect(await getCart("unknown")).toMatchObject({ lines: [] });
+    expect(await getCart({ tokenHash: "unknown" })).toMatchObject({ lines: [] });
     expect(await db.cart.count()).toBe(0);
   });
 
@@ -161,6 +161,58 @@ describe("discount codes", () => {
     await db.coupon.update({ where: { code: "SAMPLE10" }, data: { isActive: false } });
     const reply = (code: string) => applyCoupon(mine, code).catch((error: Error) => error.message);
     expect(await reply("SAMPLE10")).toBe(await reply("NOPE"));
-    await expect(applyCoupon("no-cart", "SAMPLE5")).rejects.toMatchObject({ code: "CONFLICT" });
+    await expect(applyCoupon({ tokenHash: "no-cart" }, "SAMPLE5")).rejects.toMatchObject({ code: "CONFLICT" });
+  });
+});
+
+describe("signing in", () => {
+  const newUser = async (email = "a@example.com") => (await db.user.create({ data: { name: "A", email } })).id;
+
+  test("an account's cart does not expire, and is separate from guests and other accounts", async () => {
+    const account = { userId: await newUser() };
+    await addToCart(account, await size("henna-paste"), 2);
+    expect(await db.cart.findFirst()).toMatchObject({ expiresAt: null, tokenHash: null });
+    expect(await countCartItems(account)).toBe(2);
+    expect(await countCartItems({ userId: await newUser("b@example.com") })).toBe(0);
+    expect(await countCartItems(mine)).toBe(0);
+  });
+
+  test("a guest's cart and discount code move into the account", async () => {
+    const userId = await newUser();
+    await addToCart(mine, await size("henna-paste"), 2);
+    await applyCoupon(mine, "SAMPLE10");
+    await moveGuestCart(mine.tokenHash, userId);
+    expect(await getCart({ userId })).toMatchObject({ itemCount: 2, coupon: { code: "SAMPLE10" } });
+    expect(await getCart(mine)).toMatchObject({ lines: [] });
+    expect(await db.cart.count()).toBe(1);
+  });
+
+  test("the larger quantity wins when both carts hold an item, and other items are kept", async () => {
+    const userId = await newUser();
+    const [henna, soap, powder] = [await size("henna-paste"), await size("black-soap", "Small"), await size("beauty-powder")];
+    await addToCart({ userId }, henna, 5);
+    await addToCart({ userId }, soap, 1);
+    await addToCart(mine, henna, 2);
+    await addToCart(mine, soap, 4);
+    await addToCart(mine, powder, 1);
+    await moveGuestCart(mine.tokenHash, userId);
+    const { lines } = await getCart({ userId });
+    expect(Object.fromEntries(lines.map((line) => [line.slug, line.quantity]))).toEqual({
+      "henna-paste": 5,
+      "black-soap": 4,
+      "beauty-powder": 1,
+    });
+  });
+
+  test("an expired guest cart is not moved, and signing in twice at once moves it once", async () => {
+    const userId = await newUser();
+    await addToCart(mine, await size("henna-paste"), 3);
+    await db.cart.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
+    await moveGuestCart(mine.tokenHash, userId);
+    expect(await countCartItems({ userId })).toBe(0);
+
+    await addToCart(mine, await size("henna-paste"), 3);
+    await Promise.all([moveGuestCart(mine.tokenHash, userId), moveGuestCart(mine.tokenHash, userId)]);
+    expect(await countCartItems({ userId })).toBe(3);
   });
 });

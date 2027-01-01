@@ -5,7 +5,7 @@ import { OrderSummary } from "@/components/cart/order-summary";
 import { Container } from "@/components/ui/container";
 import { parseProvince } from "@/lib/canada";
 import { getCart } from "@/server/cart/cart";
-import { readCartKey } from "@/server/cart/cart-cookie";
+import { readCartOwner } from "@/server/cart/cart-owner";
 import { quoteShipping } from "@/server/shipping/shipping";
 import { applyCouponAction, removeCouponAction, removeItemAction, setQuantityAction } from "./actions";
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Your cart", robots: { index: false }
 
 export default async function CartPage({ searchParams }: PageProps<"/cart">) {
   const province = parseProvince((await searchParams).province);
-  const cart = await getCart(await readCartKey());
+  const cart = await getCart(await readCartOwner());
   const quotes =
     province && cart.subtotalCents > 0
       ? await quoteShipping("CA", province, cart.subtotalCents - cart.discountCents)

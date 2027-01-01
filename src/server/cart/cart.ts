@@ -11,9 +11,13 @@ import { couponProblem, discountCents } from "./discounts";
  * Carts hold only sizes, quantities and a discount code. Prices and stock are read fresh every
  * time, so a cart can never carry an old or altered price.
  *
- * `key` is the hashed cookie. Every query is limited to it, so nobody can reach another cart.
+ * Every query is limited to the cart's owner, so nobody can reach another cart.
  */
 
+/** A signed-in customer, or a guest known by the hash of their cookie. */
+export type CartOwner = { userId: string } | { tokenHash: string };
+
+/** For guests. An account's cart is kept until it is emptied. */
 export const cartLifetimeDays = 30;
 
 export type CartLine = {
@@ -50,19 +54,20 @@ const emptyCart: CartView = {
   isReady: false,
 };
 
-const live = (key: string) => ({
-  tokenHash: key,
+const live = (owner: CartOwner) => ({
+  ...owner,
   OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
 });
 
-const newExpiry = () => new Date(Date.now() + cartLifetimeDays * 24 * 60 * 60 * 1000);
+const newExpiry = (owner: CartOwner) =>
+  "userId" in owner ? null : new Date(Date.now() + cartLifetimeDays * 24 * 60 * 60 * 1000);
 
 const onSale = { isActive: true, product: { status: "ACTIVE" } } satisfies Prisma.ProductVariantWhereInput;
 
-export async function getCart(key: string | null): Promise<CartView> {
-  if (!key) return emptyCart;
+export async function getCart(owner: CartOwner | null): Promise<CartView> {
+  if (!owner) return emptyCart;
   const cart = await db.cart.findFirst({
-    where: live(key),
+    where: live(owner),
     include: {
       coupon: true,
       items: {
@@ -123,8 +128,8 @@ export async function getCart(key: string | null): Promise<CartView> {
   };
 }
 
-export async function countCartItems(key: string): Promise<number> {
-  const { _sum } = await db.cartItem.aggregate({ where: { cart: live(key) }, _sum: { quantity: true } });
+export async function countCartItems(owner: CartOwner): Promise<number> {
+  const { _sum } = await db.cartItem.aggregate({ where: { cart: live(owner) }, _sum: { quantity: true } });
   return _sum.quantity ?? 0;
 }
 
@@ -146,16 +151,16 @@ async function requireStock(tx: Prisma.TransactionClient, variantId: string, qua
 }
 
 /** Adds to whatever quantity is already in the cart, creating the cart if needed. */
-export async function addToCart(key: string, variantId: string, quantity: number): Promise<void> {
+export async function addToCart(owner: CartOwner, variantId: string, quantity: number): Promise<void> {
   await db.$transaction(async (tx) => {
     // Checked first so an unknown id gets a clear message, and again below with the full quantity.
     await requireStock(tx, variantId, quantity);
 
-    await tx.cart.deleteMany({ where: { tokenHash: key, expiresAt: { lte: new Date() } } });
+    await tx.cart.deleteMany({ where: { ...owner, expiresAt: { lte: new Date() } } });
     const { id: cartId } = await tx.cart.upsert({
-      where: { tokenHash: key },
-      update: { expiresAt: newExpiry() },
-      create: { tokenHash: key, expiresAt: newExpiry() },
+      where: owner,
+      update: { expiresAt: newExpiry(owner) },
+      create: { ...owner, expiresAt: newExpiry(owner) },
     });
     // The database adds the numbers, so two quick clicks both count.
     const item = await tx.cartItem.upsert({
@@ -170,11 +175,11 @@ export async function addToCart(key: string, variantId: string, quantity: number
   });
 }
 
-export async function setCartQuantity(key: string, variantId: string, quantity: number): Promise<void> {
+export async function setCartQuantity(owner: CartOwner, variantId: string, quantity: number): Promise<void> {
   await db.$transaction(async (tx) => {
     await requireStock(tx, variantId, quantity);
     const { count } = await tx.cartItem.updateMany({
-      where: { variantId, cart: live(key) },
+      where: { variantId, cart: live(owner) },
       data: { quantity },
     });
     if (!count) throw new AppError("NOT_FOUND", "That item is no longer in your cart.");
@@ -182,21 +187,48 @@ export async function setCartQuantity(key: string, variantId: string, quantity: 
 }
 
 /** Removing something already gone is not an error: the result is what the shopper wanted. */
-export async function removeFromCart(key: string, variantId: string): Promise<void> {
-  await db.cartItem.deleteMany({ where: { variantId, cart: live(key) } });
+export async function removeFromCart(owner: CartOwner, variantId: string): Promise<void> {
+  await db.cartItem.deleteMany({ where: { variantId, cart: live(owner) } });
 }
 
-export async function applyCoupon(key: string, code: string): Promise<void> {
+export async function applyCoupon(owner: CartOwner, code: string): Promise<void> {
   const [cart, coupon] = await Promise.all([
-    getCart(key),
+    getCart(owner),
     db.coupon.findUnique({ where: { code: code.trim().toUpperCase() } }),
   ]);
   if (!cart.lines.length) throw new AppError("CONFLICT", "Add something to your cart first.");
   const problem = coupon ? couponProblem(coupon, cart.subtotalCents, new Date()) : "This code isn’t valid.";
   if (!coupon || problem) throw new AppError("CONFLICT", problem ?? "This code isn’t valid.");
-  await db.cart.updateMany({ where: live(key), data: { couponId: coupon.id } });
+  await db.cart.updateMany({ where: live(owner), data: { couponId: coupon.id } });
 }
 
-export async function removeCoupon(key: string): Promise<void> {
-  await db.cart.updateMany({ where: live(key), data: { couponId: null } });
+export async function removeCoupon(owner: CartOwner): Promise<void> {
+  await db.cart.updateMany({ where: live(owner), data: { couponId: null } });
+}
+
+/**
+ * Moves a guest's cart into their account at sign-in. When both hold the same item the larger
+ * quantity wins: adding them up would surprise someone who had picked it twice.
+ */
+export async function moveGuestCart(tokenHash: string, userId: string): Promise<void> {
+  await db.$transaction(async (tx) => {
+    const guest = await tx.cart.findFirst({ where: live({ tokenHash }), include: { items: true } });
+    if (!guest) return;
+    // Signing in twice at once must not move the same cart twice.
+    const { count } = await tx.cart.deleteMany({ where: { id: guest.id } });
+    if (!count) return;
+
+    const cart = await tx.cart.upsert({ where: { userId }, update: {}, create: { userId }, include: { items: true } });
+    if (!cart.couponId && guest.couponId) {
+      await tx.cart.update({ where: { id: cart.id }, data: { couponId: guest.couponId } });
+    }
+    for (const { variantId, quantity, createdAt } of guest.items) {
+      const existing = cart.items.find((item) => item.variantId === variantId);
+      await tx.cartItem.upsert({
+        where: { cartId_variantId: { cartId: cart.id, variantId } },
+        update: { quantity: Math.max(quantity, existing?.quantity ?? 0) },
+        create: { cartId: cart.id, variantId, quantity, createdAt },
+      });
+    }
+  });
 }

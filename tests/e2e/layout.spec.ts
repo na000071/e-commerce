@@ -9,6 +9,11 @@ const samplePages = [
   "/products/ghassoul-clay",
   "/cart",
   "/about",
+  "/sign-in",
+  "/sign-up",
+  "/forgot-password",
+  "/reset-password?token=sample",
+  "/confirm-email?token=sample",
   "/design-system",
   "/does-not-exist",
 ];

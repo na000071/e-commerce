@@ -9,8 +9,12 @@ import { AppError } from "./errors";
  * The host (Vercel) sets x-forwarded-for itself, so visitors cannot fake it there.
  */
 export async function clientKey(): Promise<string> {
-  const address = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  return createHash("sha256").update(address).digest("hex").slice(0, 32);
+  return privateKey((await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown");
+}
+
+/** Turns an address or email into a key that does not reveal it. */
+export function privateKey(value: string): string {
+  return createHash("sha256").update(value).digest("hex").slice(0, 32);
 }
 
 /** Counts one attempt and refuses it once there are more than `limit` in the time window. */

@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { accessibilityProblems } from "./accessibility";
+import { expect, replay, test } from "./visitor";
 
 async function addProduct(page: Page, slug: string, quantity = "1") {
   await page.goto(`/products/${slug}`);
@@ -89,4 +90,18 @@ test("the cart cookie is hidden from scripts and other sites", async ({ page, co
   const cookie = (await context.cookies()).find(({ name }) => name === "kanz_cart");
   expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
   expect(await page.evaluate(() => document.cookie)).not.toContain("kanz_cart");
+});
+
+test("guessing discount codes is stopped, even when the last guess is right", async ({ page }) => {
+  await addProduct(page, "henna-paste");
+  await page.goto("/cart");
+  const reply = page.locator("section").filter({ hasText: "Order summary" }).getByRole("status").first();
+  const firstGuess = page.waitForRequest((request) => request.method() === "POST");
+  await page.getByLabel("Discount code").fill("GUESS");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(reply).toHaveText("This code isn’t valid.");
+  for (const text of await replay(page, await firstGuess, 19)) expect(text).toContain("This code isn’t valid.");
+  await page.getByLabel("Discount code").fill("SAMPLE10");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(reply).toContainText("Too many attempts");
 });

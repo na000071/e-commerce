@@ -1,13 +1,16 @@
+import { cookies } from "next/headers";
 import { countCartItems } from "@/server/cart/cart";
-import { readCartKey } from "@/server/cart/cart-cookie";
+import { readCartOwner } from "@/server/cart/cart-owner";
 import { NavLink } from "./nav-link";
 
 /** Visitors without a cart cause no database query. */
 async function readCount(): Promise<number> {
-  const key = await readCartKey();
-  if (!key) return 0;
+  // Outside the try, because Next.js stops static rendering here by throwing.
+  await cookies();
   try {
-    return await countCartItems(key);
+    const owner = await readCartOwner();
+    if (!owner) return 0;
+    return await countCartItems(owner);
   } catch (error) {
     // The count is a nicety: pages must still work if it cannot be read.
     console.error("Could not count cart items", error);

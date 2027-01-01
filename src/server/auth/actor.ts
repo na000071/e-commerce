@@ -1,7 +1,7 @@
 import type { UserRole } from "@/generated/prisma/enums";
 import { AppError } from "@/server/errors";
 
-/** The signed-in person on whose behalf the server is acting. Milestone 6 builds it from the session. */
+/** The signed-in person on whose behalf the server is acting. See session.ts. */
 export type Actor = { id: string; role: UserRole };
 
 /** Called inside every admin service, so a forgotten check on a page cannot expose it. */
