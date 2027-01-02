@@ -3,15 +3,35 @@
 - **Files:** `kebab-case.ts(x)`. Components are `PascalCase`, functions `camelCase`.
 - **Components:** Server Components by default. Add `"use client"` only where interaction needs it.
 - **Business rules:** in `src/server`, never in components. Server files import `server-only`.
-- **Catalogue:** pages call `src/server/catalog/catalog.ts`, never the data source. Browsers get availability, not stock counts.
+- **Catalogue:** pages call `src/server/catalog/catalog.ts`, never the data source. Browsers get availability, not stock counts, unless a shopper asks for more than there is.
 - **Filters:** live in the web address through `src/lib/catalog-query.ts`, so views can be shared and the Back button works.
+- **Database changes:** edit `prisma/schema.prisma`, run `npm run db:migrate`, and commit the new migration. Never edit a migration that has been shared. The version already online must keep working after it, so remove a column only in a later release than the code that used it.
+- **Admin pages and actions:** every page calls `requireAdminUser()` and every action goes through `adminAction()`; a layout alone protects nothing. Add new pages to the list in `tests/e2e/admin.spec.ts`.
+- **Admin services:** start with `requireAdmin(actor)`, then `parseInput(schema, input)`. Use `save()` and `audit()` from `src/server/change.ts`, so the change and its record are saved together.
+- **Searches:** use `containing()`, so `%` and `_` are treated as plain text.
+- **Pictures:** only through `product-images.ts`, which redraws every upload.
+- **Days:** use `src/lib/shop-time.ts`, because the server's clock is not in the shop's time zone.
+- **Stock:** change it only through a service that also writes an `InventoryMovement`.
+- **Errors:** throw `AppError` for expected problems; its message is safe to show. Everything else reaches the error page without details. When code recovers from an unexpected one, call `reportError()`, never `console.error`. Its description must not contain customers' details.
+- **Raw SQL:** only through `Prisma.sql` or `$queryRaw` templates, which send values separately. Never build SQL from strings.
+- **Server Actions:** keep them thin: validate with Zod, call a service, return an `ActionResult`. Expected problems become messages, everything else is logged.
+- **Forms:** use `useFormAction` and `runAction`. Call `redirect()` outside `runAction`.
+- **Accounts:** call `requireUser(returnTo)` in every account page and action; a layout alone protects nothing. Services take the user's id and include it in every query.
+- **Sign-in library:** use `src/server/auth/accounts.ts` and `session.ts`, never Better Auth directly.
+- **Emails:** never include text a visitor typed, because it could reach a stranger.
+- **Payments:** only `src/server/checkout` talks to Stripe. An order is created only by `syncCheckout`, never by a page a customer opens. Refunds are recorded only by `syncRefunds`.
+- **Locks:** inside a transaction, lock rows in the order attempt, cart, discount, stock, so requests cannot block each other for good.
+- **Guessable input:** protect it with `enforceRateLimit`, as discount codes and sign-in are.
 - **Trust:** never accept prices, discounts, stock or roles from the browser. Validate all input on the server.
 - **Money:** whole cents plus a currency code. Display it with `formatMoney`.
 - **Copy:** page text lives in `src/content`, so French can be added later.
 - **Unknown business facts:** write `[PLACEHOLDER]`. Never invent ingredients, claims, policies or reviews.
 - **Colours:** only the tokens in `globals.css`. Terracotta is for accents and large headings; use dark terracotta for small text on ivory.
 - **Dark areas:** set `--focus-ring` to a light colour so keyboard focus stays visible.
-- **Links in menus:** add one only when its page exists.
-- **Tests:** unit tests sit beside the code as `*.test.ts(x)`; browser tests go in `tests/e2e`.
+- **Links:** use `Link` from `src/components/ui/link.tsx`, never `next/link`. In menus, add one only when its page exists.
+- **Page details:** every public page sets its title, description and preferred address with `pageMetadata()`. Customers' own pages use `privatePage`.
+- **Scripts from elsewhere:** the content policy in `src/proxy.ts` blocks them. Never loosen it with `unsafe-inline`.
+- **Selected items:** never show them by colour alone. High-contrast mode removes the shop's colours.
+- **Tests:** unit tests sit beside the code as `*.test.ts(x)`; browser tests go in `tests/e2e` and import `test` from `visitor.ts`, which also catches script errors.
 - **Secrets:** only in `.env.local` or the host's settings. List names in `.env.example`.
 - **Commits:** `type: summary`, for example `feat: add cart drawer`.

@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { ComponentProps } from "react";
+import { Link } from "./link";
 import { cx } from "@/lib/cx";
 
 /** Use "light" on olive or brown backgrounds. */

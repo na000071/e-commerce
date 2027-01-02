@@ -34,7 +34,7 @@ function FieldLayout({
   children,
 }: FieldText & { htmlFor: string; hintId: string; errorId: string; children: ReactNode }) {
   return (
-    <div className="grid content-start gap-1.5">
+    <div className="grid grid-cols-1 content-start gap-1.5">
       <label htmlFor={htmlFor} className="font-medium">
         {label}
       </label>
@@ -83,6 +83,23 @@ export function SelectField({
   return (
     <FieldLayout {...text} htmlFor={controlProps.id} hintId={hintId} errorId={errorId}>
       <select {...props} {...controlProps} className={cx(controlClass, className)} />
+    </FieldLayout>
+  );
+}
+
+export function TextAreaField({
+  label,
+  hint,
+  error,
+  id,
+  className,
+  ...props
+}: ComponentProps<"textarea"> & FieldText) {
+  const text = { label, hint, error };
+  const { hintId, errorId, controlProps, controlClass } = useField(text, id);
+  return (
+    <FieldLayout {...text} htmlFor={controlProps.id} hintId={hintId} errorId={errorId}>
+      <textarea rows={5} {...props} {...controlProps} className={cx(controlClass, className)} />
     </FieldLayout>
   );
 }
