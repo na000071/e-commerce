@@ -2,21 +2,27 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/product/product-card";
 import { ProductGallery } from "@/components/product/product-gallery";
-import { VariantPicker } from "@/components/product/variant-picker";
+import { toPictures } from "@/components/product/product-media";
+import { ProductReviews, SignInToReview } from "@/components/product/product-reviews";
+import { PurchaseForm } from "@/components/product/purchase-form";
+import { ReviewForm } from "@/components/product/review-form";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Container } from "@/components/ui/container";
 import { site } from "@/content/site";
-import { getProduct, listProductSlugs, listRelatedProducts } from "@/server/catalog/catalog";
+import { getCurrentUser } from "@/server/auth/session";
+import { getProduct, listRelatedProducts } from "@/server/catalog/catalog";
+import { listProductReviews, reviewState } from "@/server/reviews/reviews";
+import { addToCartAction } from "../../cart/actions";
+import { addReviewAction } from "./actions";
 
 type Props = PageProps<"/products/[slug]">;
 
-export async function generateStaticParams() {
-  return (await listProductSlugs()).map((slug) => ({ slug }));
-}
+// Always current, so price and stock changes appear at once.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProduct((await params).slug);
-  if (!product) return {};
+  if (!product) return { title: site.notFoundTitle };
   const description = `${product.name} from ${site.name}.`;
   return {
     title: product.name,
@@ -25,9 +31,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+/** Shows nothing until the shop has written the text. Line breaks are kept. */
+function Details({ title, text }: { title: string; text: string }) {
+  if (!text) return null;
+  return (
+    <>
+      <h2 className="mt-10 border-t border-line pt-8 text-heading">{title}</h2>
+      <p className="mt-3 max-w-prose whitespace-pre-line">{text}</p>
+    </>
+  );
+}
+
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const [product, related] = await Promise.all([getProduct(slug), listRelatedProducts(slug)]);
+  const user = await getCurrentUser();
+  const [product, related, reviews, mayReview] = await Promise.all([
+    getProduct(slug),
+    listRelatedProducts(slug),
+    listProductReviews(slug),
+    user && reviewState(user.id, slug),
+  ]);
   if (!product) notFound();
 
   return (
@@ -41,27 +64,27 @@ export default async function ProductPage({ params }: Props) {
       />
 
       <div className="mt-6 grid gap-10 md:grid-cols-[11fr_9fr] md:gap-16">
-        <ProductGallery images={product.images} />
+        <ProductGallery pictures={toPictures(product, product.images)} />
         <div>
           <h1 className="text-title">{product.name}</h1>
           <div className="mt-4">
-            <VariantPicker variants={product.variants} />
+            <PurchaseForm variants={product.variants} action={addToCartAction} />
           </div>
-          {site.previewNotice && (
-            <p className="mt-8 border-l-2 border-terracotta pl-4">Online ordering isn’t open yet.</p>
-          )}
-          <p className="mt-8 max-w-prose">{product.description}</p>
-          <h2 className="mt-10 border-t border-line pt-8 text-heading">Ingredients</h2>
-          <p className="mt-3 max-w-prose">{product.ingredients}</p>
-          <h2 className="mt-10 border-t border-line pt-8 text-heading">How to use</h2>
-          <p className="mt-3 max-w-prose">{product.directions}</p>
+          {product.description && <p className="mt-8 max-w-prose whitespace-pre-line">{product.description}</p>}
+          <Details title="Ingredients" text={product.ingredients} />
+          <Details title="How to use" text={product.directions} />
         </div>
       </div>
 
-      <section className="mt-20 border-t border-line pt-12">
-        <h2 className="text-title">Customer reviews</h2>
-        <p className="mt-4 text-brown-soft">No reviews yet.</p>
-      </section>
+      <ProductReviews summary={reviews}>
+        {!user && <SignInToReview slug={slug} />}
+        {mayReview === "can-review" && <ReviewForm slug={slug} action={addReviewAction} />}
+        {mayReview === "waiting" && (
+          <p role="status" className="mt-8">
+            Thank you. Your review will appear once we’ve read it.
+          </p>
+        )}
+      </ProductReviews>
 
       {related.length > 0 && (
         <section className="mt-20 border-t border-line pt-12">

@@ -5,10 +5,11 @@ export const headerNav: { start: NavItem[]; end: NavItem[] } = {
   start: [
     { label: "Shop", href: "/shop" },
     { label: "About us", href: "/about" },
+    { label: "FAQ", href: "/faq" },
   ],
   end: [
-    { label: "FAQ", href: "/faq" },
     { label: "Contact us", href: "/contact" },
+    { label: "Account", href: "/account" },
   ],
 };
 
