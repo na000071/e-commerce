@@ -8,5 +8,6 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: { path: "prisma/migrations", seed: "tsx prisma/seed.ts" },
   // Empty is fine for `prisma generate`, which needs no database.
-  datasource: { url: process.env.DATABASE_URL ?? "" },
+  // Migrations need a direct connection. Hosts such as Neon give that address a name of its own.
+  datasource: { url: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || "" },
 });

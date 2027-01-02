@@ -12,6 +12,10 @@ const schema = z.object({
   SITE_URL: z.url({ protocol: /^https?$/, error: "must be the site's address, such as http://localhost:3000." }),
   /** Development and tests only: emails are saved here instead of being sent. Empty means off. */
   EMAIL_OUTBOX_DIR: z.string().optional(),
+  /** Sends real emails through Resend. Both values are needed. Ignored while EMAIL_OUTBOX_DIR is set. */
+  RESEND_API_KEY: z.string().regex(/^(re_\w+)?$/, "must be a Resend key, starting with re_.").optional(),
+  /** Who emails come from: an address at a domain that Resend has checked. */
+  EMAIL_FROM: z.union([z.literal(""), z.email("must be an email address.")]).optional(),
   /** Gets an email about every new order. Empty means off. */
   SHOP_ALERT_EMAIL: z.union([z.literal(""), z.email("must be an email address.")]).optional(),
   /** Payments. Checkout stays closed until both Stripe values are set. Empty means off. */
@@ -26,6 +30,8 @@ const schema = z.object({
     .optional(),
   /** Automated tests only: the address of a stand-in for Stripe. Ignored with a live key. */
   STRIPE_TEST_SERVER: z.url({ hostname: /^(localhost|127\.0\.0\.1)$/ }).optional(),
+  /** Where error alerts go, from Sentry's project settings. Empty means errors are only logged. */
+  SENTRY_DSN: z.union([z.literal(""), z.url("must be the DSN address from Sentry.")]).optional(),
   /** Lets the host's scheduler, and nobody else, start the clean-up job. Empty means off. */
   CRON_SECRET: z.string().regex(/^(.{32,})?$/, "must have at least 32 characters.").optional(),
 });

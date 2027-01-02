@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { getCurrentUser } from "@/server/auth/session";
 import { cartLifetimeDays, moveGuestCart, type CartOwner } from "./cart";
+import { reportError } from "@/server/report-error";
 
 const cookieName = "kanz_cart";
 
@@ -48,6 +49,6 @@ export async function claimGuestCart(userId: string): Promise<void> {
     (await cookies()).delete(cookieName);
   } catch (error) {
     // Signing in still works. The cookie stays, so the next sign-in tries again.
-    console.error("Could not move a guest cart", error);
+    reportError("Could not move a guest cart", error);
   }
 }

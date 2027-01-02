@@ -21,6 +21,7 @@ import { AppError } from "@/server/errors";
 import { clientKey, enforceRateLimit, privateKey } from "@/server/rate-limit";
 import { runAction } from "@/server/run-action";
 import { parseInput } from "@/server/validation";
+import { reportError } from "@/server/report-error";
 
 const minute = 60;
 const hour = 60 * minute;
@@ -88,7 +89,7 @@ export async function forgotPasswordAction(_previous: ActionResult, form: FormDa
       try {
         await accounts.requestPasswordReset(email);
       } catch (error) {
-        console.error("Could not send a password reset", error);
+        reportError("Could not send a password reset", error);
       }
     });
   });

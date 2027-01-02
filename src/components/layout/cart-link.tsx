@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { countCartItems } from "@/server/cart/cart";
 import { readCartOwner } from "@/server/cart/cart-owner";
 import { NavLink } from "./nav-link";
+import { reportError } from "@/server/report-error";
 
 /** Visitors without a cart cause no database query. */
 async function readCount(): Promise<number> {
@@ -13,7 +14,7 @@ async function readCount(): Promise<number> {
     return await countCartItems(owner);
   } catch (error) {
     // The count is a nicety: pages must still work if it cannot be read.
-    console.error("Could not count cart items", error);
+    reportError("Could not count cart items", error);
     return 0;
   }
 }

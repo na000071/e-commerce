@@ -4,7 +4,9 @@ import { PrismaClient } from "../../src/generated/prisma/client";
 
 /** Creates the database if needed and applies every migration. */
 export function migrate(url: string) {
-  execSync("npx prisma migrate deploy", { env: { ...process.env, DATABASE_URL: url }, stdio: "pipe" });
+  // The second address would win over the test database, so it is cleared.
+  const env = { ...process.env, DATABASE_URL: url, DATABASE_URL_UNPOOLED: "" };
+  execSync("npx prisma migrate deploy", { env, stdio: "pipe" });
 }
 
 export function connect(url: string) {

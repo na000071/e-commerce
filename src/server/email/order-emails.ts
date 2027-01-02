@@ -4,6 +4,7 @@ import { env } from "@/env";
 import { formatMoney } from "@/lib/money";
 import { db } from "@/server/db";
 import { canSendEmail, sendEmail, type Email } from "./send-email";
+import { reportError } from "@/server/report-error";
 
 /** Leaves out the address, which the customer typed: see the rule about emails in docs/conventions.md. */
 /** The order is already safe, so a failed email is reported instead of undoing anything. Returns whether it was sent. */
@@ -15,7 +16,7 @@ async function send(description: string, write: () => Promise<Email | null>): Pr
     await sendEmail(email);
     return true;
   } catch (error) {
-    console.error(`Could not send the ${description}`, error);
+    reportError(`Could not send the ${description}`, error);
     return false;
   }
 }

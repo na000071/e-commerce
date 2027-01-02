@@ -14,6 +14,7 @@ import {
   resetPasswordEmail,
 } from "@/server/email/account-emails";
 import { sendEmail } from "@/server/email/send-email";
+import { reportError } from "@/server/report-error";
 
 /**
  * Better Auth stores accounts, checks passwords (kept only as scrypt hashes) and issues sessions.
@@ -79,6 +80,6 @@ export async function sendNotice(email: string): Promise<void> {
   try {
     await sendEmail(passwordChangedEmail(email));
   } catch (error) {
-    console.error("Could not send the password change notice", error);
+    reportError("Could not send the password change notice", error);
   }
 }

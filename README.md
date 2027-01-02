@@ -43,9 +43,9 @@ Your development data in `moroccan_kanz` is never touched.
 
 ## Accounts and emails
 
-No email is sent yet. Each one is saved as a text file in `.emails`, so to finish creating an account,
-open the newest file there and follow its link. Without `EMAIL_OUTBOX_DIR`, sign-up and password reset
-show as not open.
+On your computer, each email is saved as a text file in `.emails` instead of being sent. To finish creating an
+account, open the newest file there and follow its link. The live site sends them through Resend. Without either,
+sign-up and password reset show as not open.
 
 ## Admin area
 
@@ -75,6 +75,13 @@ On a live site, Stripe's webhook must send `checkout.session.completed`, `checko
 
 The browser tests use a stand-in for Stripe, so they need no account. Real payments stay off while
 `previewNotice` is set, even with a live key.
+
+## Going online
+
+- [docs/launch.md](docs/launch.md): every step from creating the accounts to opening the shop.
+- [docs/backups.md](docs/backups.md): copying the database, checking the copy and restoring it.
+
+GitHub runs all checks on each pull request (`.github/workflows/checks.yml`).
 
 ## Design system
 

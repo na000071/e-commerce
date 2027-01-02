@@ -3,6 +3,7 @@ import { syncCheckout } from "@/server/checkout/checkout";
 import { syncRefunds } from "@/server/checkout/refunds";
 import { isCheckoutOpen, readStripeEvent } from "@/server/checkout/stripe";
 import { db } from "@/server/db";
+import { reportError } from "@/server/report-error";
 
 /**
  * Stripe's messages about payments and refunds. The signature proves who sent them, and the details are then
@@ -33,7 +34,7 @@ export async function POST(request: Request): Promise<Response> {
     await db.webhookEvent.update({ where: { id }, data: { processedAt: new Date() } });
     return new Response("Handled.");
   } catch (error) {
-    console.error(`Stripe message ${event.id} (${event.type}) failed`, error);
+    reportError(`Stripe message ${event.id} (${event.type}) failed`, error);
     return new Response("This message could not be handled yet.", { status: 500 });
   }
 }

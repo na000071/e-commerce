@@ -5,14 +5,14 @@
 - **Business rules:** in `src/server`, never in components. Server files import `server-only`.
 - **Catalogue:** pages call `src/server/catalog/catalog.ts`, never the data source. Browsers get availability, not stock counts, unless a shopper asks for more than there is.
 - **Filters:** live in the web address through `src/lib/catalog-query.ts`, so views can be shared and the Back button works.
-- **Database changes:** edit `prisma/schema.prisma`, run `npm run db:migrate`, and commit the new migration. Never edit a migration that has been shared.
+- **Database changes:** edit `prisma/schema.prisma`, run `npm run db:migrate`, and commit the new migration. Never edit a migration that has been shared. The version already online must keep working after it, so remove a column only in a later release than the code that used it.
 - **Admin pages and actions:** every page calls `requireAdminUser()` and every action goes through `adminAction()`; a layout alone protects nothing. Add new pages to the list in `tests/e2e/admin.spec.ts`.
 - **Admin services:** start with `requireAdmin(actor)`, then `parseInput(schema, input)`. Use `save()` and `audit()` from `src/server/change.ts`, so the change and its record are saved together.
 - **Searches:** use `containing()`, so `%` and `_` are treated as plain text.
 - **Pictures:** only through `product-images.ts`, which redraws every upload.
 - **Days:** use `src/lib/shop-time.ts`, because the server's clock is not in the shop's time zone.
 - **Stock:** change it only through a service that also writes an `InventoryMovement`.
-- **Errors:** throw `AppError` for expected problems; its message is safe to show. Everything else reaches the error page without details.
+- **Errors:** throw `AppError` for expected problems; its message is safe to show. Everything else reaches the error page without details. When code recovers from an unexpected one, call `reportError()`, never `console.error`. Its description must not contain customers' details.
 - **Raw SQL:** only through `Prisma.sql` or `$queryRaw` templates, which send values separately. Never build SQL from strings.
 - **Server Actions:** keep them thin: validate with Zod, call a service, return an `ActionResult`. Expected problems become messages, everything else is logged.
 - **Forms:** use `useFormAction` and `runAction`. Call `redirect()` outside `runAction`.

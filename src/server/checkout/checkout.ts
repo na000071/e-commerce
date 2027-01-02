@@ -11,6 +11,7 @@ import { quoteShipping } from "@/server/shipping/shipping";
 import { createPaymentPage } from "./payment-page";
 import { snapshotSchema, type Snapshot } from "./snapshot";
 import { stripe } from "./stripe";
+import { reportError } from "@/server/report-error";
 
 /**
  * From cart to paid order:
@@ -136,7 +137,7 @@ export async function settleExpiredCheckouts(): Promise<number> {
       settled++;
     } catch (error) {
       // One problem must not keep everyone else's stock on hold.
-      console.error(`Could not settle checkout ${attempt.id}`, error);
+      reportError(`Could not settle checkout ${attempt.id}`, error);
     }
   }
   return settled;
@@ -190,7 +191,7 @@ async function complete(attemptId: string, session: Stripe.Checkout.Session): Pr
       throw new Error(`Checkout ${attemptId} was paid with a different amount than it was opened with.`);
     }
     if (session.automatic_tax.status !== "complete") {
-      console.error(`Stripe could not work out tax for checkout ${attemptId}.`);
+      reportError(`Stripe could not work out tax for checkout ${attemptId}.`);
     }
 
     const { lines, address, shippingMethod, couponCode } = snapshotSchema.parse(attempt.snapshot);

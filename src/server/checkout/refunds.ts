@@ -9,6 +9,7 @@ import { sendRefundNotice } from "@/server/email/order-emails";
 import { AppError } from "@/server/errors";
 import { parseInput } from "@/server/validation";
 import { isCheckoutOpen, stripe } from "./stripe";
+import { reportError } from "@/server/report-error";
 
 /**
  * Stripe holds the truth about refunds and this database keeps a copy. So a refund made here and
@@ -64,7 +65,7 @@ export async function createRefund(
     );
   } catch (error) {
     if (!(error instanceof Stripe.errors.StripeInvalidRequestError)) throw error;
-    console.error(`Stripe refused a refund for order ${orderId}`, error);
+    reportError(`Stripe refused a refund for order ${orderId}`, error);
     await syncRefunds(stripePaymentIntentId);
     throw new AppError("CONFLICT", "Stripe did not accept this refund. Please look at the payment in Stripe.");
   }
