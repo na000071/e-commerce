@@ -2,20 +2,22 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/container";
 import { placeholderPages } from "@/content/pages";
+import { site } from "@/content/site";
+import { pageMetadata } from "@/lib/page-metadata";
 
-// Any address not listed in placeholderPages is a 404.
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return Object.keys(placeholderPages).map((page) => ({ page }));
+/** hasOwn, so addresses such as /constructor are not mistaken for pages. */
+function findPage(page: string) {
+  return Object.hasOwn(placeholderPages, page) ? placeholderPages[page] : undefined;
 }
 
 export async function generateMetadata({ params }: PageProps<"/[page]">): Promise<Metadata> {
-  return { title: placeholderPages[(await params).page]?.title };
+  const { page } = await params;
+  const content = findPage(page);
+  return content ? pageMetadata({ title: content.title, path: `/${page}` }) : { title: site.notFoundTitle };
 }
 
 export default async function InfoPage({ params }: PageProps<"/[page]">) {
-  const content = placeholderPages[(await params).page];
+  const content = findPage((await params).page);
   if (!content) notFound();
 
   return (

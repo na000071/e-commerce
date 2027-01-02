@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 
 const linkClass = "inline-flex min-h-11 min-w-11 items-center justify-center px-3";
 
@@ -28,7 +28,7 @@ export function Pagination({
               href={hrefFor(number)}
               aria-label={`Page ${number}`}
               aria-current={number === page ? "page" : undefined}
-              className={`${linkClass} hover:bg-sand aria-[current=page]:bg-brown aria-[current=page]:text-ivory`}
+              className={`${linkClass} hover:bg-sand aria-[current=page]:bg-brown aria-[current=page]:text-ivory forced-colors:aria-[current=page]:border-2`}
             >
               {number}
             </Link>

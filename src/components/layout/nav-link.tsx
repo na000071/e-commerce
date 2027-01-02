@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps } from "react";
+import { Link } from "@/components/ui/link";
 import { cx } from "@/lib/cx";
 
 /** Link that marks itself as current on its own page and any page beneath it. */

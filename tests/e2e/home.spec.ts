@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./visitor";
 
 test("homepage loads with its title, language and styles", async ({ page }) => {
   const errors: string[] = [];
