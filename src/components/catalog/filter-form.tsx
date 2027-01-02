@@ -1,7 +1,7 @@
 import Form from "next/form";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CheckboxField, SelectField, TextField } from "@/components/ui/field";
+import { Link } from "@/components/ui/link";
 import { sortOptions, type CatalogQuery } from "@/lib/catalog-query";
 import type { Category } from "@/server/catalog/types";
 
@@ -21,7 +21,7 @@ export function FilterForm({
   hasFilters: boolean;
 }) {
   return (
-    <Form action={action} role="search" aria-label="Products" className="grid gap-6">
+    <Form action={action} prefetch={false} role="search" aria-label="Products" className="grid gap-6">
       <TextField label="Search" type="search" name="q" defaultValue={query.search} maxLength={80} />
       <SelectField label="Sort by" name="sort" defaultValue={query.sort}>
         {sortOptions.map((option) => (

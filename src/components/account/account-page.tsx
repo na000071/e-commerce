@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOutAction } from "@/app/(store)/account/actions";
 import { Container } from "@/components/ui/container";
+import { Link } from "@/components/ui/link";
 import { getCurrentUser } from "@/server/auth/session";
 import { AccountNav } from "./account-nav";
 
@@ -14,7 +14,7 @@ export async function AccountPage({ title, children }: { title: string; children
         <div>
           <AccountNav />
           {isAdmin && (
-            <Link href="/admin" prefetch={false} className="inline-block py-2.5 underline underline-offset-4">
+            <Link href="/admin" className="inline-block py-2.5 underline underline-offset-4">
               Shop admin
             </Link>
           )}

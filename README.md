@@ -85,7 +85,8 @@ http://localhost:3000/design-system (hidden on the live site).
 
 Products, prices, sizes and stock are samples from `prisma/sample-catalog.ts`. Delivery rates and
 discount codes (`SAMPLE10`, and `SAMPLE5` for carts of $40 or more) are in `prisma/sample-offers.ts`. The notice
-at the top of every page is `previewNotice` in `src/content/site.ts`. Set it to `null` at launch.
+at the top of every page is `previewNotice` in `src/content/site.ts`. Set it to `null` at launch, which also
+lets search engines list the site.
 
 ## Structure
 

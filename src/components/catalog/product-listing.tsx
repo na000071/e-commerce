@@ -36,7 +36,7 @@ export function ProductListing({
   const currentHref = catalogHref(basePath, query);
 
   return (
-    <div className="grid gap-8 md:grid-cols-[14rem_1fr] md:gap-12 lg:grid-cols-[16rem_1fr] lg:gap-16">
+    <div className="grid grid-cols-1 gap-8 md:grid-cols-[14rem_1fr] md:gap-12 lg:grid-cols-[16rem_1fr] lg:gap-16">
       <FilterToggle activeCount={activeCount}>
         {/* The key refills the fields after Clear or the Back button. */}
         <FilterForm

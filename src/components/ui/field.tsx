@@ -34,7 +34,7 @@ function FieldLayout({
   children,
 }: FieldText & { htmlFor: string; hintId: string; errorId: string; children: ReactNode }) {
   return (
-    <div className="grid content-start gap-1.5">
+    <div className="grid grid-cols-1 content-start gap-1.5">
       <label htmlFor={htmlFor} className="font-medium">
         {label}
       </label>

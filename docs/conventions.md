@@ -28,7 +28,10 @@
 - **Unknown business facts:** write `[PLACEHOLDER]`. Never invent ingredients, claims, policies or reviews.
 - **Colours:** only the tokens in `globals.css`. Terracotta is for accents and large headings; use dark terracotta for small text on ivory.
 - **Dark areas:** set `--focus-ring` to a light colour so keyboard focus stays visible.
-- **Links in menus:** add one only when its page exists.
-- **Tests:** unit tests sit beside the code as `*.test.ts(x)`; browser tests go in `tests/e2e`.
+- **Links:** use `Link` from `src/components/ui/link.tsx`, never `next/link`. In menus, add one only when its page exists.
+- **Page details:** every public page sets its title, description and preferred address with `pageMetadata()`. Customers' own pages use `privatePage`.
+- **Scripts from elsewhere:** the content policy in `src/proxy.ts` blocks them. Never loosen it with `unsafe-inline`.
+- **Selected items:** never show them by colour alone. High-contrast mode removes the shop's colours.
+- **Tests:** unit tests sit beside the code as `*.test.ts(x)`; browser tests go in `tests/e2e` and import `test` from `visitor.ts`, which also catches script errors.
 - **Secrets:** only in `.env.local` or the host's settings. List names in `.env.example`.
 - **Commits:** `type: summary`, for example `feat: add cart drawer`.

@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Link } from "@/components/ui/link";
 
 const items = [
   { label: "Overview", href: "/admin" },
@@ -25,9 +25,8 @@ function Links({ pathname }: { pathname: string }) {
           <li key={href}>
             <Link
               href={href}
-              prefetch={false}
               aria-current={isCurrent ? "page" : undefined}
-              className="block border-l-2 border-transparent px-4 py-2.5 hover:bg-sand aria-[current=page]:border-terracotta aria-[current=page]:bg-sand aria-[current=page]:font-medium"
+              className="block border-l-2 border-transparent px-4 py-2.5 hover:bg-sand aria-[current=page]:border-terracotta aria-[current=page]:bg-sand aria-[current=page]:font-medium forced-colors:border-[Canvas] forced-colors:aria-[current=page]:border-[Highlight]"
             >
               {label}
             </Link>

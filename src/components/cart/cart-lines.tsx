@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { startTransition, useActionState, useEffect, useOptimistic, useRef } from "react";
 import { ProductMedia, toPictures } from "@/components/product/product-media";
 import { ButtonLink } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
+import { Link } from "@/components/ui/link";
 import type { ActionResult } from "@/lib/action-result";
 import { formatMoney } from "@/lib/money";
 import type { CartLine } from "@/server/cart/cart";
@@ -33,10 +33,10 @@ function Line({
   const fullName = line.variantName ? `${line.productName}, ${line.variantName}` : line.productName;
 
   return (
-    <li className="grid grid-cols-[5.5rem_1fr] gap-4 border-b border-line py-6 sm:grid-cols-[7rem_1fr] sm:gap-6">
+    <li className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-4 border-b border-line py-6 max-[16rem]:grid-cols-1 sm:grid-cols-[7rem_1fr] sm:gap-6">
       {picture && <ProductMedia picture={picture} decorative sizes="7rem" />}
       <div>
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
           <h2 className="text-lg">
             <Link
               href={`/products/${line.slug}`}
@@ -52,7 +52,7 @@ function Line({
           {formatMoney(line.unitPriceCents)} each
         </p>
         {line.problem && <p className="mt-2 font-medium text-error">{line.problem}</p>}
-        <div className="mt-3 flex items-end gap-6">
+        <div className="mt-3 flex flex-wrap items-end gap-x-6">
           {!line.isUnavailable && (
             <div className="w-28">
               <QuantitySelect

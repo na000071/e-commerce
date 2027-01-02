@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { formatMoney } from "@/lib/money";
 import type { ProductSummary } from "@/server/catalog/types";
 import { ProductMedia, toPictures } from "./product-media";

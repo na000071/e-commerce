@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { signOutAction } from "@/app/(store)/account/actions";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { Container } from "@/components/ui/container";
+import { Link } from "@/components/ui/link";
 import { site } from "@/content/site";
 import { requireAdminUser } from "@/server/auth/session";
 
@@ -21,7 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <p className="font-serif text-heading">{site.name} admin</p>
           <div className="flex flex-wrap items-center gap-x-6">
             <p className="hidden text-sm break-all sm:block">{user.email}</p>
-            <Link href="/" prefetch={false} className="py-2.5 underline underline-offset-4">
+            <Link href="/" className="py-2.5 underline underline-offset-4">
               View shop
             </Link>
             <form action={signOutAction}>

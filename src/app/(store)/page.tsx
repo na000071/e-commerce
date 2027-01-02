@@ -1,13 +1,19 @@
-import Link from "next/link";
 import { ProductGrid } from "@/components/product/product-card";
 import { placeholderShape } from "@/components/product/placeholder-shape";
 import { Vessel } from "@/components/product/vessel";
 import { ArchFrame } from "@/components/ui/arch-frame";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { Link } from "@/components/ui/link";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { StructuredData } from "@/components/ui/structured-data";
 import { home } from "@/content/home";
+import { env } from "@/env";
+import { pageMetadata } from "@/lib/page-metadata";
+import { shopData } from "@/lib/structured-data";
 import { listCategories, listFeaturedProducts } from "@/server/catalog/catalog";
+
+export const metadata = pageMetadata({ path: "/" });
 
 // Always current, so product changes appear at once.
 export const dynamic = "force-dynamic";
@@ -17,6 +23,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <StructuredData data={shopData(env.SITE_URL)} />
       <section className="bg-olive text-ivory [--focus-ring:var(--color-ivory)]">
         <Container className="grid gap-12 pt-14 md:grid-cols-[3fr_2fr] md:gap-16 md:pt-20">
           <div className="self-center md:pb-20">

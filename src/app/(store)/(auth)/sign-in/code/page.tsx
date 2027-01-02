@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthPage } from "@/components/account/auth-page";
 import { SignInCodeForm } from "@/components/account/auth-forms";
+import { Link } from "@/components/ui/link";
 import { safePath } from "@/lib/safe-path";
 import { getCurrentUser } from "@/server/auth/session";
 import { signInCodeAction } from "../../actions";

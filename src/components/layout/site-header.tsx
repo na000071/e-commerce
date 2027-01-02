@@ -30,7 +30,8 @@ export function SiteHeader() {
       <Container>
         <nav
           aria-label="Main"
-          className="grid min-h-16 grid-cols-[1fr_auto_1fr] items-center gap-2 md:min-h-24 md:gap-4"
+          // Wraps when text is enlarged so much that one row cannot hold it.
+          className="grid min-h-16 grid-cols-[1fr_auto_1fr] items-center gap-2 max-[16rem]:flex max-[16rem]:flex-wrap max-[16rem]:justify-between md:min-h-24 md:gap-4"
         >
           <div>
             <div className="md:hidden">

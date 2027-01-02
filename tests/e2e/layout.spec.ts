@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./visitor";
 import { accessibilityProblems } from "./accessibility";
 
 const samplePages = [
@@ -16,6 +16,8 @@ const samplePages = [
   "/confirm-email?token=sample",
   "/design-system",
   "/does-not-exist",
+  "/products/does-not-exist",
+  "/nothing/here/at-all",
 ];
 
 for (const path of samplePages) {

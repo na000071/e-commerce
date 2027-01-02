@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import type { PageNotice } from "@/app/admin/notices";
+import { Link } from "@/components/ui/link";
 import { cx } from "@/lib/cx";
 import { Notice } from "./notice";
 
@@ -37,7 +37,7 @@ export function AdminPage({
 
 /** Loads the page only when it is opened: loading every link in a long list early would be wasteful. */
 export function AdminLink({ className, ...props }: ComponentProps<typeof Link>) {
-  return <Link prefetch={false} className={cx("underline underline-offset-4", className)} {...props} />;
+  return <Link className={cx("underline underline-offset-4", className)} {...props} />;
 }
 
 /** Links that switch between views of the same page. */
@@ -49,7 +49,6 @@ export function Tabs({ label, tabs }: { label: string; tabs: { label: string; hr
           <li key={tab.href}>
             <Link
               href={tab.href}
-              prefetch={false}
               aria-current={tab.isCurrent ? "page" : undefined}
               className="inline-block py-2 decoration-terracotta decoration-2 underline-offset-8 hover:underline aria-[current=page]:font-medium aria-[current=page]:underline"
             >

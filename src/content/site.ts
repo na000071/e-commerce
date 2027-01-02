@@ -12,3 +12,6 @@ export const site = {
     | string
     | null,
 } as const;
+
+/** Search engines may list the site once the preview notice is gone. */
+export const isOpenToSearch = site.previewNotice === null;

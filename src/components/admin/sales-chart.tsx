@@ -53,7 +53,7 @@ export function SalesChart({ bars, title }: { bars: SalesBar[]; title: string })
                 className="flex h-full flex-1 items-end justify-center px-px"
               >
                 <div
-                  className={`w-full max-w-6 rounded-t-sm ${index === active ? "bg-terracotta-dark" : "bg-terracotta"}`}
+                  className={`w-full max-w-6 rounded-t-sm forced-colors:bg-[CanvasText] ${index === active ? "bg-terracotta-dark" : "bg-terracotta"}`}
                   style={{ height: `${(bar.cents / top) * 100}%` }}
                 />
               </div>

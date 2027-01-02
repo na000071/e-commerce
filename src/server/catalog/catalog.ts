@@ -28,7 +28,6 @@ const activeVariants = {
   include: { inventory: true },
 } satisfies Prisma.Product$variantsArgs;
 
-
 /** Loads cards for the given products, keeping the order of the ids. */
 async function loadSummaries(ids: string[]): Promise<ProductSummary[]> {
   const products = await db.product.findMany({
@@ -175,6 +174,15 @@ export async function listRelatedProducts(slug: string, limit = 4): Promise<Prod
     ORDER BY (p."categoryId" = ${current.categoryId}) DESC, p."isFeatured" DESC, lower(p."name"), p."id"
     LIMIT ${limit}`;
   return loadSummaries(rows.map((row) => row.id));
+}
+
+/** For the sitemap. */
+export async function listProductAddresses(): Promise<{ slug: string; updatedAt: Date }[]> {
+  return db.product.findMany({
+    where: { status: "ACTIVE", variants: { some: { isActive: true } } },
+    select: { slug: true, updatedAt: true },
+    orderBy: { slug: "asc" },
+  });
 }
 
 export async function listCategories(): Promise<Category[]> {

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignUpForm } from "@/components/account/auth-forms";
 import { AccountsClosed, AuthPage } from "@/components/account/auth-page";
+import { Link } from "@/components/ui/link";
 import { getCurrentUser } from "@/server/auth/session";
 import { canSendEmail } from "@/server/email/send-email";
 import { signUpAction } from "../actions";

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AccountPage } from "@/components/account/account-page";
 import { Pagination } from "@/components/catalog/pagination";
 import { formatOrderDate, orderStatus } from "@/components/order/order-details";
 import { ButtonLink } from "@/components/ui/button";
+import { Link } from "@/components/ui/link";
 import { formatMoney } from "@/lib/money";
 import { requireUser } from "@/server/auth/session";
 import { listOrders } from "@/server/orders/orders";

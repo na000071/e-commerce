@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { startTransition, useActionState, useState } from "react";
 import { QuantitySelect } from "@/components/cart/quantity-select";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
+import { Link } from "@/components/ui/link";
 import type { ActionResult } from "@/lib/action-result";
 import { cx } from "@/lib/cx";
 import { formatMoney } from "@/lib/money";
@@ -66,7 +66,7 @@ export function PurchaseForm({
                   onChange={() => setSelectedId(variant.id)}
                   className="peer sr-only"
                 />
-                <span className="flex min-h-12 items-center border border-control px-5 peer-checked:border-brown peer-checked:bg-brown peer-checked:text-ivory peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-brown">
+                <span className="flex min-h-12 items-center border border-control px-5 peer-checked:border-brown peer-checked:bg-brown peer-checked:text-ivory forced-colors:peer-checked:forced-color-adjust-none forced-colors:peer-checked:bg-[Highlight] forced-colors:peer-checked:text-[HighlightText] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-brown">
                   {variant.name}
                   {variant.availability === "out_of_stock" && ", out of stock"}
                 </span>

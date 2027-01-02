@@ -3,11 +3,12 @@ import { PaymentProgress } from "@/components/checkout/payment-progress";
 import { OrderDetails } from "@/components/order/order-details";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { privatePage } from "@/lib/page-metadata";
 import { readCartOwner } from "@/server/cart/cart-owner";
 import { canSendEmail } from "@/server/email/send-email";
 import { getCheckoutResult } from "@/server/orders/orders";
 
-export const metadata: Metadata = { title: "Your order", robots: { index: false } };
+export const metadata: Metadata = { title: "Your order", ...privatePage };
 
 /** Only reports what happened. Opening this page never creates an order. */
 export default async function CheckoutCompletePage({ searchParams }: PageProps<"/checkout/complete">) {

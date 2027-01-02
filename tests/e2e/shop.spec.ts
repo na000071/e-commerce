@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./visitor";
 
 const summary = (page: Page, text: string | RegExp) => page.getByText(text).first();
 
@@ -61,6 +62,16 @@ test("a shopper can go from the homepage to a product and choose a size", async 
   await expect(price).toContainText("$30.00");
   await expect(price).toContainText("Out of stock");
   await expect(page.getByRole("button", { name: "Out of stock" })).toBeDisabled();
+});
+
+test("the chosen size stays visible in high-contrast mode, which removes the shop's colours", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.goto("/products/black-soap");
+  const background = (size: string) =>
+    page.getByText(size, { exact: true }).evaluate((label) => getComputedStyle(label).backgroundColor);
+  expect(await background("Small")).not.toBe(await background("Large"));
+  // Otherwise the browser paints a patch behind the letters, in the same colour as the letters.
+  await expect(page.getByText("Small", { exact: true })).toHaveCSS("forced-color-adjust", "none");
 });
 
 test("unknown products and categories return a 404", async ({ page }) => {

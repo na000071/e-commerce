@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Hanken_Grotesk, Marcellus } from "next/font/google";
-import { site } from "@/content/site";
+import { isOpenToSearch, site } from "@/content/site";
+import { env } from "@/env";
 import "./globals.css";
 
 // Downloaded at build time and served from our own domain.
@@ -8,10 +9,11 @@ const marcellus = Marcellus({ weight: "400", subsets: ["latin"], variable: "--fo
 const hanken = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-hanken" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(env.SITE_URL),
   title: { default: site.name, template: `%s | ${site.name}` },
   description: site.description,
-  // Keep the unfinished site out of search results. Removed in Milestone 10.
-  robots: { index: false, follow: false },
+  // Keeps the unfinished site out of search results until the preview notice is removed.
+  robots: { index: isOpenToSearch, follow: isOpenToSearch },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

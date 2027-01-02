@@ -52,6 +52,13 @@ export function parseCatalogQuery(params: RawSearchParams): CatalogQuery {
   };
 }
 
+/** Later pages keep their own address for search engines. Filtered views point to the full list. */
+export function preferredHref(basePath: string, query: CatalogQuery): string {
+  const { page } = query;
+  const href = catalogHref(basePath, { inStockOnly: false, sort: "featured", page });
+  return catalogHref(basePath, query) === href ? href : basePath;
+}
+
 /** The reverse of parseCatalogQuery. Default values are left out to keep addresses short. */
 export function catalogHref(
   basePath: string,

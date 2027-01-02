@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AddressFields } from "@/components/account/address-fields";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
+import { Link } from "@/components/ui/link";
 import { SummaryRow } from "@/components/ui/summary-row";
 import { deliveryTime } from "@/lib/delivery-time";
 import { formatMoney } from "@/lib/money";
@@ -56,9 +56,9 @@ export function CheckoutForm({
   const orderCents = cart.subtotalCents - cart.discountCents;
 
   return (
-    <form {...formProps} className="grid items-start gap-12 lg:grid-cols-[1fr_26rem] lg:gap-16">
+    <form {...formProps} className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1fr_26rem] lg:gap-16">
       <input type="hidden" name="seenCents" value={orderCents} />
-      <div className="grid gap-12">
+      <div className="grid grid-cols-1 gap-12">
         <section aria-labelledby="contact-title">
           <h2 id="contact-title" className={sectionTitle}>
             Contact
@@ -93,7 +93,7 @@ export function CheckoutForm({
           <h2 id="address-title" className={sectionTitle}>
             Delivery address
           </h2>
-          <div ref={addressFields} className="grid gap-5">
+          <div ref={addressFields} className="grid grid-cols-1 gap-5">
             {addresses.length > 0 && (
               <SelectField
                 label="Saved addresses"

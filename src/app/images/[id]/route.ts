@@ -8,7 +8,6 @@ export async function GET(_request: Request, { params }: RouteContext<"/images/[
     headers: {
       "content-type": "image/webp",
       "cache-control": "public, max-age=31536000, immutable",
-      "x-content-type-options": "nosniff",
     },
   });
 }

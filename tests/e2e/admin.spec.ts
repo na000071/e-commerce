@@ -195,6 +195,10 @@ test("a product goes from draft to shop, with a picture and stock, and is then a
   await click(page, "Add picture");
   await expect(notice(page)).toHaveText("Picture added.");
   const shown = page.getByRole("img", { name: "Cream in an open jar" });
+  // Browsers must treat an upload as a picture and never as a page or a script.
+  const stored = new URL((await shown.getAttribute("src")) ?? "", page.url()).searchParams.get("url") ?? "";
+  const reply = await page.request.get(stored);
+  expect(reply.headers()).toMatchObject({ "content-type": "image/webp", "x-content-type-options": "nosniff" });
   await shown.scrollIntoViewIfNeeded();
   await expect.poll(() => shown.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   expect(await accessibilityProblems(page)).toEqual([]);
@@ -367,6 +371,10 @@ test("every admin page fits a small phone, has a working menu, and passes automa
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
     expect(await accessibilityProblems(page), path).toEqual([]);
   }
+  // An unknown order keeps the admin menu, and nothing is drawn twice.
+  await page.goto("/admin/orders/999999");
+  await expect(heading(page)).toHaveText("That page doesn’t exist");
+  expect(await accessibilityProblems(page)).toEqual([]);
   await page.getByText("Menu", { exact: true }).click();
   await page.getByRole("link", { name: "Stock" }).click();
   await expect(heading(page)).toHaveText("Stock");

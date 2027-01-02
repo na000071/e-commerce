@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { Container } from "@/components/ui/container";
+import { privatePage } from "@/lib/page-metadata";
 import { listAddresses } from "@/server/account/addresses";
 import { getCurrentUser } from "@/server/auth/session";
 import { getCart } from "@/server/cart/cart";
@@ -10,7 +11,7 @@ import { isCheckoutOpen, isTestMode } from "@/server/checkout/stripe";
 import { quoteAllProvinces } from "@/server/shipping/shipping";
 import { startCheckoutAction } from "./actions";
 
-export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
+export const metadata: Metadata = { title: "Checkout", ...privatePage };
 
 export default async function CheckoutPage({ searchParams }: PageProps<"/checkout">) {
   const user = await getCurrentUser();

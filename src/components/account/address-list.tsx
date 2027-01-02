@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import { FormMessage } from "@/components/ui/form-message";
+import { Link } from "@/components/ui/link";
 import type { ActionResult } from "@/lib/action-result";
 import { provinces } from "@/lib/canada";
 import type { FormAction } from "@/lib/use-form-action";

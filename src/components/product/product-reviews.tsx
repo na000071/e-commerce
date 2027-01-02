@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatOrderDate } from "@/components/order/order-details";
+import { Link } from "@/components/ui/link";
 import type { listProductReviews } from "@/server/reviews/reviews";
 import { Stars } from "./stars";
 
@@ -51,7 +51,6 @@ export function SignInToReview({ slug }: { slug: string }) {
       Bought this?{" "}
       <Link
         href={`/sign-in?next=${encodeURIComponent(`/products/${slug}`)}`}
-        prefetch={false}
         className="underline underline-offset-4"
       >
         Sign in to review it

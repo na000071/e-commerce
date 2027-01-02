@@ -151,7 +151,6 @@ describe("pictures", () => {
     expect((await getProduct("black-soap"))?.images).toEqual([{ src: `/images/${image.id}`, alt: "Soap on a tile" }]);
     const reply = await read(image.id);
     expect(reply.headers.get("content-type")).toBe("image/webp");
-    expect(reply.headers.get("x-content-type-options")).toBe("nosniff");
     const details = await sharp(await reply.arrayBuffer()).metadata();
     expect(details).toMatchObject({ format: "webp", width: 1500, height: 2000 });
     expect(details.exif).toBeUndefined();

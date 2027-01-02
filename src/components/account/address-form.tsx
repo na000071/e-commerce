@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
+import { Link } from "@/components/ui/link";
 import { useFormAction, type FormAction } from "@/lib/use-form-action";
 import type { SavedAddress } from "@/server/account/addresses";
 import { AddressFields } from "./address-fields";

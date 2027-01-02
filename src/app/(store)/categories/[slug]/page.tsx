@@ -4,16 +4,21 @@ import { ProductListing } from "@/components/catalog/product-listing";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Container } from "@/components/ui/container";
 import { site } from "@/content/site";
-import { parseCatalogQuery } from "@/lib/catalog-query";
+import { parseCatalogQuery, preferredHref } from "@/lib/catalog-query";
+import { pageMetadata } from "@/lib/page-metadata";
 import { getCategory, listProducts } from "@/server/catalog/catalog";
 
 type Props = PageProps<"/categories/[slug]">;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const category = await getCategory((await params).slug);
-  return category
-    ? { title: category.name, description: category.description }
-    : { title: site.notFoundTitle };
+  if (!category) return { title: site.notFoundTitle };
+  const query = { ...parseCatalogQuery(await searchParams), category: undefined };
+  return pageMetadata({
+    title: category.name,
+    description: category.description,
+    path: preferredHref(`/categories/${category.slug}`, query),
+  });
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {
