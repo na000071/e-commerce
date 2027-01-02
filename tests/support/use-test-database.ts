@@ -7,6 +7,7 @@ process.env.DATABASE_URL = databaseTestUrl;
 process.env.AUTH_SECRET = "only-for-tests-never-used-on-a-real-site";
 process.env.SITE_URL = "http://localhost:3000";
 process.env.EMAIL_OUTBOX_DIR = databaseTestOutbox;
+process.env.SHOP_ALERT_EMAIL = "shop@example.com";
 // A stand-in for Stripe, which each test file that needs it starts on this port.
 process.env.STRIPE_SECRET_KEY = fakeStripeKey;
 process.env.STRIPE_WEBHOOK_SECRET = fakeWebhookSecret;

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import {
+  codeInput,
   forgotPasswordInput,
   resetPasswordInput,
   signInInput,
@@ -40,13 +41,29 @@ export async function signUpAction(_previous: ActionResult, form: FormData): Pro
 }
 
 export async function signInAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  let needsCode = false;
   const result = await runAction("", async () => {
     const input = parseInput(signInInput, Object.fromEntries(form));
     // Slows password guessing, by one visitor and against one account from many places.
     await enforceRateLimit(`sign-in-by:${await clientKey()}`, 20, 15 * minute);
     await enforceRateLimit(`sign-in-to:${privateKey(input.email)}`, 50, hour);
-    const { userId } = await accounts.signIn(input, await authHeaders());
-    await claimGuestCart(userId);
+    const userId = await accounts.signIn(input, await authHeaders());
+    if (userId) await claimGuestCart(userId);
+    else needsCode = true;
+  });
+  if (!result.ok) return result;
+  if (needsCode) redirect(`/sign-in/code?next=${encodeURIComponent(safePath(form.get("next")))}`);
+  revalidatePath("/", "layout");
+  redirect(safePath(form.get("next")));
+}
+
+/** The second step, for accounts with an authenticator app. */
+export async function signInCodeAction(_previous: ActionResult, form: FormData): Promise<ActionResult> {
+  const result = await runAction("", async () => {
+    const { code } = parseInput(codeInput, Object.fromEntries(form));
+    // On top of the lock after repeated wrong codes for one account.
+    await enforceRateLimit(`sign-in-code:${await clientKey()}`, 20, 15 * minute);
+    await claimGuestCart(await accounts.signInWithCode(code, await authHeaders()));
   });
   if (!result.ok) return result;
   revalidatePath("/", "layout");

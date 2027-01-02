@@ -34,6 +34,8 @@ export default async function warmUp(config: FullConfig) {
     "/account/addresses",
     "/account/addresses/new",
     "/account/addresses/any",
+    "/admin",
+    "/images/any",
   ];
   for (const path of paths) await page.request.get(path);
   await page.request.post("/api/webhooks/stripe");

@@ -5,7 +5,7 @@ import type { CheckoutInput } from "@/lib/checkout-input";
 import { getCart, startedBy, type CartOwner } from "@/server/cart/cart";
 import { couponProblem } from "@/server/cart/discounts";
 import { db } from "@/server/db";
-import { sendOrderConfirmation } from "@/server/email/order-emails";
+import { sendOrderEmails } from "@/server/email/order-emails";
 import { AppError } from "@/server/errors";
 import { quoteShipping } from "@/server/shipping/shipping";
 import { createPaymentPage } from "./payment-page";
@@ -255,7 +255,7 @@ async function complete(attemptId: string, session: Stripe.Checkout.Session): Pr
     await tx.checkoutAttempt.update({ where: { id: attemptId }, data: { status: "COMPLETED" } });
     return order.id;
   });
-  if (orderId) await sendOrderConfirmation(orderId);
+  if (orderId) await sendOrderEmails(orderId);
 }
 
 /** Does nothing when the attempt is already finished, so it is safe to repeat. */

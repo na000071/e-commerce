@@ -21,8 +21,17 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], channel } },
-    { name: "mobile", use: { ...devices["Pixel 7"], channel } },
+    { name: "desktop", testIgnore: "admin.spec.ts", use: { ...devices["Desktop Chrome"], channel } },
+    { name: "mobile", testIgnore: "admin.spec.ts", use: { ...devices["Pixel 7"], channel } },
+    // Last, because it changes the products the other tests count.
+    {
+      name: "admin",
+      testMatch: "admin.spec.ts",
+      dependencies: ["desktop", "mobile"],
+      // Signing in takes about a second, and up to six when the computer is busy.
+      expect: { timeout: 15_000 },
+      use: { ...devices["Desktop Chrome"], channel },
+    },
   ],
   webServer: [
     {
@@ -39,6 +48,7 @@ export default defineConfig({
         AUTH_SECRET: "only-for-tests-never-used-on-a-real-site",
         SITE_URL: `http://localhost:${port}`,
         EMAIL_OUTBOX_DIR: browserTestOutbox,
+        SHOP_ALERT_EMAIL: "shop@example.com",
         STRIPE_SECRET_KEY: fakeStripeKey,
         STRIPE_WEBHOOK_SECRET: fakeWebhookSecret,
         STRIPE_TEST_SERVER: `http://127.0.0.1:${stripePort}`,

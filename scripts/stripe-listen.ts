@@ -15,7 +15,7 @@ function main() {
     "docker",
     [
       ...["run", "--rm", "--init", "-i", "-e", "STRIPE_API_KEY", "stripe/stripe-cli", "listen"],
-      ...["--events", "checkout.session.completed,checkout.session.expired"],
+      ...["--events", "checkout.session.completed,checkout.session.expired,refund.created,refund.updated,refund.failed"],
       ...["--forward-to", "http://host.docker.internal:3000/api/webhooks/stripe"],
     ],
     // Passed through the environment, so the key never shows in the list of running programs.

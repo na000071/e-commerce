@@ -1,17 +1,21 @@
 import { rm } from "node:fs/promises";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { db } from "@/server/db";
+import { codeFor } from "../../../tests/support/authenticator";
 import { eraseEverything } from "../../../tests/support/database";
 import { databaseTestOutbox, findToken, readEmails } from "../../../tests/support/outbox";
 import {
   changeName,
   changePassword,
   confirmEmailAddress,
+  confirmTwoStep,
   requestPasswordReset,
   resetPassword,
   signIn,
+  signInWithCode,
   signOut,
   signUp,
+  startTwoStep,
 } from "./accounts";
 import { auth } from "./auth";
 
@@ -57,7 +61,7 @@ describe("creating an account", () => {
     expect(await inbox()).toHaveLength(2);
     expect(await db.session.count()).toBe(0);
     await confirmEmailAddress(await lastToken());
-    await expect(signIn(person, noCookies)).resolves.toHaveProperty("userId");
+    await expect(signIn(person, noCookies)).resolves.toEqual(expect.any(String));
   });
 
   test("an email already in use gives the same reply, changes nothing and tells its owner", async () => {
@@ -65,7 +69,7 @@ describe("creating an account", () => {
     await expect(signUp({ name: "Mallory", email, password: "another password" })).resolves.toBeUndefined();
     expect(await db.user.count()).toBe(1);
     expect((await inbox()).at(-1)).toContain("You already have one");
-    await expect(signIn(person, noCookies)).resolves.toHaveProperty("userId");
+    await expect(signIn(person, noCookies)).resolves.toEqual(expect.any(String));
   });
 
   test("emails never repeat the name typed at sign-up", async () => {
@@ -121,7 +125,7 @@ describe("forgotten passwords", () => {
     expect(await whoIs(oldDevice)).toBeUndefined();
     expect((await inbox()).at(-1)).toContain("was just changed");
     await expect(signIn(person, noCookies)).rejects.toMatchObject({ code: "INVALID" });
-    await expect(signIn({ ...person, password: "second password" }, noCookies)).resolves.toHaveProperty("userId");
+    await expect(signIn({ ...person, password: "second password" }, noCookies)).resolves.toEqual(expect.any(String));
     await expect(resetPassword(token, "third password")).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
@@ -141,7 +145,7 @@ describe("forgotten passwords", () => {
     await signUp({ ...person, name: "Mallory", password: "mallory's choice" });
     await requestPasswordReset(email);
     await resetPassword(await lastToken(), password);
-    await expect(signIn(person, noCookies)).resolves.toHaveProperty("userId");
+    await expect(signIn(person, noCookies)).resolves.toEqual(expect.any(String));
     await expect(signIn({ ...person, password: "mallory's choice" }, noCookies)).rejects.toMatchObject({ code: "INVALID" });
   });
 });
@@ -167,5 +171,80 @@ describe("changing details", () => {
     await expect(changeName("X", noCookies)).rejects.toThrow();
     await changeName("Sara B", await openSession());
     expect((await db.user.findMany({ orderBy: { email: "asc" } })).map((user) => user.name)).toEqual(["Omar", "Sara B"]);
+  });
+});
+
+describe("the second sign-in step", () => {
+  const cookiesOf = (headers: Headers) =>
+    new Headers({
+      cookie: headers
+        .getSetCookie()
+        .filter((cookie) => !/Max-Age=0/i.test(cookie))
+        .map((cookie) => cookie.split(";")[0])
+        .join("; "),
+    });
+
+  async function setUp() {
+    await createConfirmedAccount();
+    const user = await db.user.findUniqueOrThrow({ where: { email } });
+    const headers = await openSession();
+    const { appLink, backupCodes } = await startTwoStep(password, headers);
+    const secret = new URL(appLink).searchParams.get("secret") ?? "";
+    return { user, headers, secret, backupCodes };
+  }
+  /** What the browser holds after the password was right but no code was given. */
+  async function passwordOnly() {
+    const { headers } = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
+    return cookiesOf(headers);
+  }
+
+  test("only counts after a right code, and then signs out devices that never gave one", async () => {
+    await createConfirmedAccount();
+    await expect(startTwoStep("wrong password", await openSession())).rejects.toMatchObject({ code: "INVALID" });
+    const { id } = await db.user.findUniqueOrThrow({ where: { email } });
+    const otherDevice = await openSession();
+    const headers = await openSession();
+    const { appLink } = await startTwoStep(password, headers);
+    const secret = new URL(appLink).searchParams.get("secret") ?? "";
+
+    await expect(confirmTwoStep(id, "000000", headers)).rejects.toMatchObject({ fields: { code: expect.any(String) } });
+    expect(await db.user.findUnique({ where: { id } })).toMatchObject({ twoFactorEnabled: false });
+    await confirmTwoStep(id, codeFor(secret), headers);
+    expect(await db.user.findUnique({ where: { id } })).toMatchObject({ twoFactorEnabled: true });
+    expect(await whoIs(otherDevice)).toBeUndefined();
+    expect(await db.session.count()).toBe(1);
+    const stored = await db.twoFactor.findFirstOrThrow();
+    expect(JSON.stringify(stored)).not.toContain(secret);
+  });
+
+  test("a password alone opens nothing, and a code finishes signing in", async () => {
+    const { user, headers, secret, backupCodes } = await setUp();
+    await confirmTwoStep(user.id, codeFor(secret), headers);
+    await db.session.deleteMany();
+
+    expect(await signIn(person, noCookies)).toBeNull();
+    expect(await db.session.count()).toBe(0);
+    const waiting = await passwordOnly();
+    expect(await whoIs(waiting)).toBeUndefined();
+    await expect(signInWithCode("000000", waiting)).rejects.toMatchObject({ code: "INVALID" });
+    await expect(signInWithCode(codeFor(secret), noCookies)).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(await signInWithCode(codeFor(secret), waiting)).toBe(user.id);
+    await expect(signInWithCode(codeFor(secret), waiting)).rejects.toMatchObject({ code: "CONFLICT" });
+
+    const code = backupCodes[0] ?? "";
+    expect(await signInWithCode(code, await passwordOnly())).toBe(user.id);
+    await expect(signInWithCode(code, await passwordOnly())).rejects.toMatchObject({ code: "INVALID" });
+  });
+
+  test("guessing codes is stopped, even with the right one afterwards", async () => {
+    const { user, headers, secret } = await setUp();
+    await confirmTwoStep(user.id, codeFor(secret), headers);
+    for (let round = 0; round < 2; round++) {
+      const waiting = await passwordOnly();
+      for (let guess = 0; guess < 5; guess++) {
+        await expect(signInWithCode("000000", waiting)).rejects.toMatchObject({ code: "INVALID" });
+      }
+    }
+    await expect(signInWithCode(codeFor(secret), await passwordOnly())).rejects.toMatchObject({ code: "RATE_LIMITED" });
   });
 });

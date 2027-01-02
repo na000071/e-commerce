@@ -31,6 +31,14 @@ export async function signIn(page: Page, email: string, withPassword = password)
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
+export async function fillAddress(page: Page, province = "ON") {
+  await page.getByLabel("Full name").fill("Sara Sample");
+  await page.getByLabel("Street address").fill("1 Sample Street");
+  await page.getByLabel("City or town").fill("Ottawa");
+  await page.getByLabel("Province or territory").selectOption(province);
+  await page.getByLabel("Postal code").fill("K1A 0B1");
+}
+
 /** Creates an account the way a customer does, ending on the sign-in page. */
 export async function createAccount(page: Page): Promise<string> {
   const email = `${randomUUID()}@example.com`;

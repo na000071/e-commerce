@@ -87,6 +87,23 @@ export function SelectField({
   );
 }
 
+export function TextAreaField({
+  label,
+  hint,
+  error,
+  id,
+  className,
+  ...props
+}: ComponentProps<"textarea"> & FieldText) {
+  const text = { label, hint, error };
+  const { hintId, errorId, controlProps, controlClass } = useField(text, id);
+  return (
+    <FieldLayout {...text} htmlFor={controlProps.id} hintId={hintId} errorId={errorId}>
+      <textarea rows={5} {...props} {...controlProps} className={cx(controlClass, className)} />
+    </FieldLayout>
+  );
+}
+
 export function CheckboxField({ label, ...props }: ComponentProps<"input"> & { label: string }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-3">

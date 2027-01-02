@@ -14,7 +14,7 @@ export const categoryInput = z.object({
   slug,
   name,
   description: z.string().trim().max(500).default(""),
-  position: z.int().min(0).max(1000).default(0),
+  position: z.int("Enter a whole number.").min(0).max(1000).default(0),
 });
 
 const variantInput = z.object({
@@ -26,8 +26,8 @@ const variantInput = z.object({
     .trim()
     .toUpperCase()
     .regex(/^[A-Z0-9][A-Z0-9-]{0,59}$/, "Use letters, numbers and hyphens."),
-  priceCents: z.int().min(1, "Enter a price above zero.").max(10_000_000),
-  weightGrams: z.int().min(1).max(100_000).nullable().default(null),
+  priceCents: z.int("Enter a price such as 18.50.").min(1, "Enter a price above zero.").max(10_000_000),
+  weightGrams: z.int("Enter whole grams.").min(1).max(100_000).nullable().default(null),
   isActive: z.boolean().default(true),
 });
 
@@ -71,7 +71,7 @@ export const stockAdjustmentInput = z
   .object({
     variantId: z.string().min(1),
     /** Positive adds units, negative removes them. */
-    delta: z.int().min(-100_000).max(100_000),
+    delta: z.int("Enter a whole number.").min(-100_000).max(100_000),
     reason: z.enum(["RESTOCK", "CORRECTION", "DAMAGE", "RETURN"]),
     note: z.string().trim().max(500).optional(),
   })
@@ -87,6 +87,17 @@ export const stockAdjustmentInput = z
     }
   });
 
+export const lowStockInput = z.object({
+  variantId: z.string().min(1),
+  lowStockThreshold: z.int("Enter a whole number.").min(0).max(10_000),
+});
+
+export const maxProductImages = 8;
+/** Hosts limit how much one request may carry. Browsers shrink larger photographs first. */
+export const maxImageBytes = 4_000_000;
+export const altText = z.string().trim().min(1, "Describe the picture.").max(200);
+
+export type LowStockInput = z.input<typeof lowStockInput>;
 export type ProductInput = z.input<typeof productInput>;
 export type CategoryInput = z.input<typeof categoryInput>;
 export type StockAdjustmentInput = z.input<typeof stockAdjustmentInput>;

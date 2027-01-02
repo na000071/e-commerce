@@ -24,6 +24,14 @@ const newPassword = z
 export const nameInput = z.object({ name: text(100, "Enter your name.") });
 export const signUpInput = nameInput.extend({ email: emailInput, password: newPassword });
 export const signInInput = z.object({ email: emailInput, password: existingPassword });
+/** Six digits from an authenticator app, or a backup code such as aB3dE-fG5hJ. */
+export const codeInput = z.object({
+  code: z
+    .string("Enter a code.")
+    .transform((value) => value.replace(/\s/g, ""))
+    .pipe(z.string().min(1, "Enter a code.").max(20, "This is too long.")),
+});
+export const passwordInput = z.object({ password: existingPassword });
 export const forgotPasswordInput = z.object({ email: emailInput });
 export const tokenInput = z.object({ token: z.string().min(1).max(2000) });
 export const resetPasswordInput = tokenInput.extend({ newPassword });

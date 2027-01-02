@@ -3,14 +3,17 @@
 import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
 import type { ActionResult } from "./action-result";
 
-export type FormAction = (previous: ActionResult, form: FormData) => Promise<ActionResult>;
+export type FormAction<Result extends ActionResult = ActionResult> = (
+  previous: ActionResult,
+  form: FormData,
+) => Promise<Result>;
 
 /**
  * Connects a form to a Server Action. Keeps what was typed after a refusal, moves focus to the first
  * problem, and clears the form after success.
  */
-export function useFormAction(action: FormAction) {
-  const [result, submit, isPending] = useActionState(action, null);
+export function useFormAction<Result extends ActionResult = ActionResult>(action: FormAction<Result>) {
+  const [result, submit, isPending] = useActionState<Result | null, FormData>(action, null);
   const ref = useRef<HTMLFormElement>(null);
 
   useEffect(() => {

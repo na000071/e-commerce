@@ -63,6 +63,25 @@ export function SignInForm({ action, next }: { action: FormAction; next: string 
   );
 }
 
+export function SignInCodeForm({ action, next }: { action: FormAction; next: string }) {
+  const form = useFormAction(action);
+  return (
+    <AuthForm form={form} submitLabel="Continue">
+      <input type="hidden" name="next" value={next} />
+      <TextField
+        label="Code"
+        name="code"
+        autoComplete="one-time-code"
+        autoCapitalize="none"
+        spellCheck={false}
+        hint="Six digits from your authenticator app, or one of your backup codes."
+        required
+        error={form.fieldError("code")}
+      />
+    </AuthForm>
+  );
+}
+
 export function SignUpForm({ action }: { action: FormAction }) {
   const form = useFormAction(action);
   if (form.result?.ok) return <EmailSent>{form.result.message}</EmailSent>;

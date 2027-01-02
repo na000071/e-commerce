@@ -22,13 +22,32 @@ type Page = {
   taxCents: number;
 };
 
-export function signedEvent(type: string, sessionId: string, id = `evt_${randomUUID()}`) {
-  const body = JSON.stringify({ id, object: "event", type, data: { object: { id: sessionId, object: "checkout.session" } } });
+/** A message about a payment page. Give other details for other kinds of message. */
+export function signedEvent(
+  type: string,
+  sessionId: string,
+  id = `evt_${randomUUID()}`,
+  object: object = { id: sessionId, object: "checkout.session" },
+) {
+  const body = JSON.stringify({ id, object: "event", type, data: { object } });
   const signature = Stripe.webhooks.generateTestHeaderString({ payload: body, secret: fakeWebhookSecret });
   return { body, signature };
 }
 
+type FakeRefund = {
+  id: string;
+  object: "refund";
+  amount: number;
+  status: string;
+  payment_intent: string;
+  reason: null;
+  metadata: { reason?: string };
+  created: number;
+};
+
 export class FakeStripe {
+  readonly refunds: FakeRefund[] = [];
+  private readonly refundsByKey = new Map<string, FakeRefund>();
   readonly pages = new Map<string, Page>();
   /** Makes the next request fail, like an outage. */
   failNext = false;
@@ -62,6 +81,27 @@ export class FakeStripe {
     this.page(id).status = "expired";
   }
 
+  /** As Stripe does when someone refunds a payment on its own site. */
+  refund(paymentIntent: string, amount: number, reason = ""): FakeRefund {
+    const page = [...this.pages.values()].find(({ id }) => `pi_${id}` === paymentIntent);
+    const before = this.refunds
+      .filter((refund) => refund.payment_intent === paymentIntent && refund.status !== "failed")
+      .reduce((sum, refund) => sum + refund.amount, 0);
+    if (!page || before + amount > this.total(page)) throw new Error("Refund is more than the payment.");
+    const refund: FakeRefund = {
+      id: `re_${randomUUID()}`,
+      object: "refund",
+      amount,
+      status: "succeeded",
+      payment_intent: paymentIntent,
+      reason: null,
+      metadata: { reason },
+      created: Math.floor(Date.now() / 1000),
+    };
+    this.refunds.unshift(refund);
+    return refund;
+  }
+
   private page(id: string): Page {
     const page = this.pages.get(id);
     if (!page) throw new Error(`There is no payment page ${id}.`);
@@ -69,7 +109,7 @@ export class FakeStripe {
   }
 
   private async handle(request: IncomingMessage, response: ServerResponse) {
-    const { pathname } = new URL(request.url ?? "/", "http://stand-in");
+    const { pathname, searchParams } = new URL(request.url ?? "/", "http://stand-in");
     const fields = Object.fromEntries(new URLSearchParams(await readBody(request)));
     const [, root, id = "", action] = pathname.replace("/v1/checkout/sessions", "/sessions").split("/");
 
@@ -82,6 +122,22 @@ export class FakeStripe {
     }
     if (pathname === "/v1/customers") return send(response, 200, save(this.customers, "cus", fields));
     if (pathname === "/v1/coupons") return send(response, 200, save(this.coupons, "coupon", fields));
+    if (pathname === "/v1/refunds" && request.method === "GET") {
+      const data = this.refunds.filter((refund) => refund.payment_intent === searchParams.get("payment_intent"));
+      return send(response, 200, { object: "list", data, has_more: false, url: "/v1/refunds" });
+    }
+    if (pathname === "/v1/refunds") {
+      const key = String(request.headers["idempotency-key"]);
+      try {
+        const made =
+          this.refundsByKey.get(key) ??
+          this.refund(fields.payment_intent ?? "", Number(fields.amount), fields["metadata[reason]"]);
+        this.refundsByKey.set(key, made);
+        return send(response, 200, made);
+      } catch (error) {
+        return send(response, 400, { error: { type: "invalid_request_error", message: String(error) } });
+      }
+    }
     if (root === "sessions" && !id) return send(response, 200, this.toSession(this.open(fields)));
     if (root === "sessions") {
       const page = this.page(id);

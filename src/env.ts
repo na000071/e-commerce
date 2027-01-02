@@ -12,6 +12,8 @@ const schema = z.object({
   SITE_URL: z.url({ protocol: /^https?$/, error: "must be the site's address, such as http://localhost:3000." }),
   /** Development and tests only: emails are saved here instead of being sent. Empty means off. */
   EMAIL_OUTBOX_DIR: z.string().optional(),
+  /** Gets an email about every new order. Empty means off. */
+  SHOP_ALERT_EMAIL: z.union([z.literal(""), z.email("must be an email address.")]).optional(),
   /** Payments. Checkout stays closed until both Stripe values are set. Empty means off. */
   STRIPE_SECRET_KEY: z
     .string()

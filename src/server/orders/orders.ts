@@ -28,6 +28,12 @@ const details = {
     select: { id: true, productName: true, variantName: true, quantity: true, unitPriceCents: true, totalCents: true },
     orderBy: [{ productName: "asc" }, { variantName: "asc" }],
   },
+  shipments: { select: { carrier: true, trackingNumber: true }, orderBy: { shippedAt: "asc" } },
+  payments: {
+    select: {
+      refunds: { where: { status: { in: ["SUCCEEDED", "PENDING"] } }, select: { amountCents: true } },
+    },
+  },
 } satisfies Prisma.OrderSelect;
 
 export type OrderDetails = Prisma.OrderGetPayload<{ select: typeof details }>;

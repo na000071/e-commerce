@@ -19,16 +19,19 @@ enum UserRole {
 }
 
 model User {
-  id            String   @id @default(uuid(7))
-  name          String
-  email         String   @unique
-  emailVerified Boolean  @default(false)
-  image         String?
-  role          UserRole @default(CUSTOMER)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id               String   @id @default(uuid(7))
+  name             String
+  email            String   @unique
+  emailVerified    Boolean  @default(false)
+  image            String?
+  role             UserRole @default(CUSTOMER)
+  /// True once an authenticator app is confirmed. Required for the admin area.
+  twoFactorEnabled Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   sessions           Session[]
+  twoFactor          TwoFactor[]
   accounts           Account[]
   addresses          Address[]
   cart               Cart?
@@ -52,6 +55,18 @@ model Session {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+}
+
+/// The second sign-in step. Better Auth encrypts the secret and the backup codes.
+model TwoFactor {
+  id                      String    @id @default(uuid(7))
+  secret                  String
+  backupCodes             String
+  userId                  String    @unique
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
 }
 
 model Account {
@@ -177,15 +192,24 @@ model ProductVariant {
 }
 
 model ProductImage {
-  id        String   @id @default(uuid(7))
+  id        String            @id @default(uuid(7))
   productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product   Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
   url       String
   alt       String
-  position  Int      @default(0)
-  createdAt DateTime @default(now())
+  position  Int               @default(0)
+  createdAt DateTime          @default(now())
+  file      ProductImageFile?
 
   @@index([productId, position])
+}
+
+/// Apart from ProductImage, so listing pictures never loads their contents.
+model ProductImageFile {
+  imageId String       @id
+  image   ProductImage @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  /// Always WebP, made by the server from what was uploaded.
+  data    Bytes
 }
 
 // ---------------------------------------------------------------- Stock
@@ -490,14 +514,24 @@ model Payment {
   @@index([orderId])
 }
 
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+/// A copy of Stripe's record, including refunds made in Stripe itself.
 model Refund {
-  id             String   @id @default(uuid(7))
+  id             String       @id @default(uuid(7))
   paymentId      String
-  payment        Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
-  stripeRefundId String   @unique
+  payment        Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  stripeRefundId String       @unique
+  status         RefundStatus
   amountCents    Int
+  /// For the shop only.
   reason         String?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime     @default(now())
 
   @@index([paymentId])
 }

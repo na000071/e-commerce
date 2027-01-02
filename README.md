@@ -47,6 +47,16 @@ No email is sent yet. Each one is saved as a text file in `.emails`, so to finis
 open the newest file there and follow its link. Without `EMAIL_OUTBOX_DIR`, sign-up and password reset
 show as not open.
 
+## Admin area
+
+1. Create an account in the shop and confirm its email.
+2. Run `npm run user:role -- you@example.com ADMIN`. This signs the account out.
+3. Open http://localhost:3000/admin, sign in, and follow the steps to connect an authenticator app such as
+   Google Authenticator. Keep the backup codes somewhere safe.
+
+If the phone and the codes are both lost, run the command with `CUSTOMER` and then with `ADMIN`, and set
+the app up again. To hear about new orders, set `SHOP_ALERT_EMAIL` in `.env.local`.
+
 ## Payments
 
 Checkout stays closed until Stripe is set up. Use Stripe's test mode, where no real money moves:
@@ -59,6 +69,9 @@ Checkout stays closed until Stripe is set up. Use Stripe's test mode, where no r
 4. Run `npm run stripe:listen` and keep it open. Copy the `whsec_...` value it shows to
    `STRIPE_WEBHOOK_SECRET` in `.env.local`, then restart `npm run dev`.
 5. Pay with card 4242 4242 4242 4242, any future date and any three digits.
+
+On a live site, Stripe's webhook must send `checkout.session.completed`, `checkout.session.expired`,
+`refund.created`, `refund.updated` and `refund.failed` to `/api/webhooks/stripe`.
 
 The browser tests use a stand-in for Stripe, so they need no account. Real payments stay off while
 `previewNotice` is set, even with a live key.
@@ -77,14 +90,20 @@ at the top of every page is `previewNotice` in `src/content/site.ts`. Set it to 
 ## Structure
 
     src/app/(store)   storefront pages
-    src/components    ui (buttons, fields) and layout (header, footer)
+    src/app/admin     admin area
+    src/app/images    product pictures
+    src/components    ui (buttons, fields) and layout (header, footer), plus one folder per area
     src/server        server-only business logic
       catalog/catalog.ts         what the shop reads
       catalog/manage-catalog.ts  what administrators change
+      catalog/product-images.ts  uploaded pictures
       cart/                      cart contents, totals and discount codes
       shipping/                  delivery options by region
-      checkout/                  stock holds, Stripe payments and creating orders
-      orders/                    what customers see of their orders
+      checkout/                  stock holds, Stripe payments, refunds and creating orders
+      orders/                    what customers see, and what administrators do with orders
+      reviews/, customers/       reviews, and the admin's customer pages
+      reports/                   sales figures
+      change.ts                  saving and recording administrators' changes
       clean-up.ts                regular housekeeping
       auth/                      sign-in, sessions and roles
       account/                   saved addresses
@@ -96,5 +115,3 @@ at the top of every page is `previewNotice` in `src/content/site.ts`. Set it to 
     src/lib           shared helpers
     tests/e2e         browser tests
     docs              conventions and architecture decisions
-
-Added in Milestone 8: `src/app/admin`.

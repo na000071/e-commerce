@@ -1,16 +1,17 @@
 import "server-only";
-import { Prisma } from "@/generated/prisma/client";
 import {
   categoryInput,
+  lowStockInput,
   productInput,
   stockAdjustmentInput,
   type CategoryInput,
+  type LowStockInput,
   type ProductInput,
   type StockAdjustmentInput,
 } from "@/lib/catalog-input";
 import { toSearchText } from "@/lib/search-text";
 import { requireAdmin, type Actor } from "@/server/auth/actor";
-import { db } from "@/server/db";
+import { audit, save, type Transaction } from "@/server/change";
 import { AppError } from "@/server/errors";
 import { parseInput } from "@/server/validation";
 
@@ -18,40 +19,6 @@ import { parseInput } from "@/server/validation";
  * Catalogue changes for administrators. Each function checks the role, validates its input,
  * and saves the change together with its audit entry, so neither exists without the other.
  */
-
-type Transaction = Prisma.TransactionClient;
-
-function audit(
-  tx: Transaction,
-  actor: Actor,
-  action: string,
-  entityType: string,
-  entityId: string,
-  details?: Prisma.InputJsonObject,
-) {
-  return tx.auditLog.create({ data: { actorId: actor.id, action, entityType, entityId, details } });
-}
-
-/** Turns database refusals into messages an administrator can act on. */
-async function save<Result>(work: (tx: Transaction) => Promise<Result>): Promise<Result> {
-  try {
-    return await db.$transaction(work);
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
-      if (error.code === "P2002") {
-        const detail = JSON.stringify(error.meta ?? {});
-        const field = ["slug", "sku", "name"].find((candidate) => detail.includes(candidate));
-        const message = `That ${field ?? "value"} is already in use.`;
-        throw new AppError("CONFLICT", message, field ? { [field]: message } : {});
-      }
-      if (error.code === "P2003") {
-        throw new AppError("CONFLICT", "This is still used by other records, so it cannot be changed.");
-      }
-      if (error.code === "P2025") throw new AppError("NOT_FOUND", "That item no longer exists.");
-    }
-    throw error;
-  }
-}
 
 // ---------------------------------------------------------------- Categories
 
@@ -219,5 +186,15 @@ export async function adjustStock(actor: Actor | null, input: StockAdjustmentInp
       onHand: updated.onHand,
     });
     return updated.onHand;
+  });
+}
+
+/** From how many units left the shop says "low stock". */
+export async function setLowStockThreshold(actor: Actor | null, input: LowStockInput) {
+  requireAdmin(actor);
+  const { variantId, lowStockThreshold } = parseInput(lowStockInput, input);
+  await save(async (tx) => {
+    await tx.inventory.update({ where: { variantId }, data: { lowStockThreshold } });
+    await audit(tx, actor, "stock.threshold", "ProductVariant", variantId, { lowStockThreshold });
   });
 }

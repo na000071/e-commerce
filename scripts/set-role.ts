@@ -19,12 +19,19 @@ async function main() {
     if (!user) throw new Error("There is no account with that email address.");
     if (role === "ADMIN" && !user.emailVerified) throw new Error("That email address is not confirmed yet.");
     await db.$transaction([
-      db.user.update({ where: { id: user.id }, data: { role } }),
+      // Signing in again means no older session skips the second sign-in step.
+      db.session.deleteMany({ where: { userId: user.id } }),
+      // Removing access also removes the authenticator app, so it can be set up afresh if it is lost.
+      ...(role === "CUSTOMER" ? [db.twoFactor.deleteMany({ where: { userId: user.id } })] : []),
+      db.user.update({
+        where: { id: user.id },
+        data: { role, ...(role === "CUSTOMER" && { twoFactorEnabled: false }) },
+      }),
       db.auditLog.create({
         data: { action: "user.role", entityType: "User", entityId: user.id, details: { from: user.role, to: role } },
       }),
     ]);
-    console.log(`Done: the account is now ${role}.`);
+    console.log(`Done: the account is now ${role}. It was signed out everywhere.`);
   } finally {
     await db.$disconnect();
   }

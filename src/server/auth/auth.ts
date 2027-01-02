@@ -2,6 +2,8 @@ import "server-only";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { betterAuth } from "better-auth/minimal";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins/two-factor";
+import { site } from "@/content/site";
 import { env } from "@/env";
 import { maxPasswordLength, minPasswordLength } from "@/lib/password-rules";
 import { db } from "@/server/db";
@@ -20,7 +22,7 @@ import { sendEmail } from "@/server/email/send-email";
  * deliberately not published: they would skip our validation and attempt limits.
  */
 export const auth = betterAuth({
-  appName: "Moroccan Kanz",
+  appName: site.name,
   baseURL: env.SITE_URL,
   secret: env.AUTH_SECRET,
   database: prismaAdapter(db, { provider: "postgresql", transaction: true }),
@@ -64,8 +66,12 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     sendVerificationEmail: ({ user, token }) => sendEmail(confirmEmail(user.email, token)),
   },
-  // Must stay last: it passes Better Auth's cookies on to Next.js.
-  plugins: [nextCookies()],
+  plugins: [
+    // Codes from an authenticator app. Ten wrong ones lock the second step for 15 minutes.
+    twoFactor({ issuer: site.name }),
+    // Must stay last: it passes Better Auth's cookies on to Next.js.
+    nextCookies(),
+  ],
 });
 
 /** The password is already changed, so a failed notice must not look like a failed change. */

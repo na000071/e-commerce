@@ -1,15 +1,7 @@
 import type { Page } from "@playwright/test";
 import { accessibilityProblems } from "./accessibility";
-import { addProduct, createAccount, row, signIn, waitForEmail } from "./shopper";
+import { addProduct, createAccount, fillAddress, row, signIn, waitForEmail } from "./shopper";
 import { expect, test } from "./visitor";
-
-async function fillAddress(page: Page, province = "ON") {
-  await page.getByLabel("Full name").fill("Sara Sample");
-  await page.getByLabel("Street address").fill("1 Sample Street");
-  await page.getByLabel("City or town").fill("Ottawa");
-  await page.getByLabel("Province or territory").selectOption(province);
-  await page.getByLabel("Postal code").fill("K1A 0B1");
-}
 
 const toPayment = (page: Page) => page.getByRole("button", { name: "Continue to payment" }).click();
 const paymentPage = (page: Page) => page.getByRole("heading", { name: "Stand-in payment page" });
