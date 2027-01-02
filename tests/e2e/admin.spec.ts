@@ -127,6 +127,8 @@ test("an administrator needs a code every time, and a password alone opens nothi
   await expect(heading(page)).toHaveText("Overview");
 
   await click(page, "Sign out");
+  // Leaving the page before this would cancel signing out.
+  await expect(page).toHaveURL("/");
   await page.goto("/admin");
   await signIn(page, email);
   await page.getByLabel("Code").fill(backupCode);
